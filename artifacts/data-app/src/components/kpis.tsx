@@ -1,26 +1,11 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowUp, ArrowDown } from "lucide-react";
 import { CHART_COLORS } from "@/lib/constants";
 import { TallySummary } from "@workspace/api-client-react";
 import { formatPercent } from "@/lib/utils";
 
-function WoWChange({ value, inverseTrend }: { value: number; inverseTrend?: boolean }) {
-  if (value === 0) return <span className="text-muted-foreground text-sm">No change</span>;
-  const isPositive = inverseTrend ? value < 0 : value > 0;
-  const isUp = value > 0;
-  const accentColor = isPositive ? CHART_COLORS.green : CHART_COLORS.red;
-  return (
-    <div className="flex items-center gap-1 mt-1" style={{ fontSize: "12px", color: "#6b7280" }}>
-      {isUp ? <ArrowUp className="w-3 h-3" style={{ color: accentColor }} /> : <ArrowDown className="w-3 h-3" style={{ color: accentColor }} />}
-      <span style={{ color: accentColor }}>{Math.abs(value).toFixed(1)}%</span>
-      <span>vs last period</span>
-    </div>
-  );
-}
-
 export function KpiCards({ data, loading }: { data?: TallySummary; loading: boolean }) {
-  const renderCard = (title: string, value: string | number, change: number, isPercent = false, inverseTrend = false) => (
+  const renderCard = (title: string, value: string | number, detail: string, isPercent = false) => (
     <Card>
       <CardContent className="p-6">
         {loading ? (
@@ -35,7 +20,7 @@ export function KpiCards({ data, loading }: { data?: TallySummary; loading: bool
             <p className="text-3xl font-bold mt-1.5" style={{ color: CHART_COLORS.blue }}>
               {isPercent ? formatPercent(Number(value)) : value}
             </p>
-            <WoWChange value={change} inverseTrend={inverseTrend} />
+            <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
           </>
         ) : (
           <>
@@ -49,10 +34,10 @@ export function KpiCards({ data, loading }: { data?: TallySummary; loading: bool
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-      {renderCard("Total Submissions", data?.submissions ?? 0, data?.comparisons?.submissions ?? 0)}
-      {renderCard("Conversion Rate", data?.conversionRate ?? 0, data?.comparisons?.conversionRate ?? 0, true)}
-      {renderCard("Assigned Bookings", data?.assignedBookings ?? 0, data?.comparisons?.assignedBookings ?? 0)}
-      {renderCard("Pending Follow-ups", data?.pendingFollowUps ?? 0, data?.comparisons?.pendingFollowUps ?? 0, false, true)}
+      {renderCard("Total Submissions", data?.submissions ?? 0, `${data?.completedSubmissions ?? 0} completed · ${data?.partialSubmissions ?? 0} partial`)}
+      {renderCard("Calendar Conversion", data?.conversionRate ?? 0, `${data?.unmatchedSubmissions ?? 0} not matched`, true)}
+      {renderCard("Calendar Bookings", data?.assignedBookings ?? 0, `${data?.assignmentCalendarMismatches ?? 0} assignment/calendar mismatch`)}
+      {renderCard("EA Follow-ups", data?.pendingFollowUps ?? 0, `${data?.followUpsAssigned ?? 0} with Target_Planner assigned`)}
     </div>
   );
 }

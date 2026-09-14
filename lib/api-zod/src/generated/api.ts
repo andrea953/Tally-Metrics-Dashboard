@@ -29,12 +29,26 @@ export const GetTallySummaryResponse = zod.object({
   "assignedBookings": zod.number().int(),
   "bookingRate": zod.number(),
   "pendingFollowUps": zod.number().int(),
+  "completedSubmissions": zod.number().int(),
+  "partialSubmissions": zod.number().int(),
+  "unmatchedSubmissions": zod.number().int(),
+  "assignmentCalendarMismatches": zod.number().int(),
+  "followUpsAssigned": zod.number().int(),
+  "coverage": zod.string(),
+  "themes": zod.array(zod.string()),
+  "preferenceBreakdown": zod.array(zod.object({
+  "preference": zod.string(),
+  "leads": zod.number().int(),
+  "completed": zod.number().int(),
+  "partial": zod.number().int(),
+  "booked": zod.number().int()
+})),
   "comparisons": zod.object({
   "submissions": zod.number(),
   "conversionRate": zod.number(),
   "assignedBookings": zod.number(),
   "pendingFollowUps": zod.number()
-})
+}).optional()
 })
 
 

@@ -10,6 +10,7 @@ export * from './followUp';
 export * from './followUpStatus';
 export * from './healthStatus';
 export * from './plannerMetric';
+export * from './preferenceMetric';
 export * from './tallySummary';
 export * from './tallySummaryComparisons';
 export * from './tallyTrend';

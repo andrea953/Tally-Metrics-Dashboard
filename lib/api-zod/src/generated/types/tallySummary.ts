@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PreferenceMetric } from './preferenceMetric';
 import type { TallySummaryComparisons } from './tallySummaryComparisons';
 
 export interface TallySummary {
@@ -16,5 +17,13 @@ export interface TallySummary {
   assignedBookings: number;
   bookingRate: number;
   pendingFollowUps: number;
-  comparisons: TallySummaryComparisons;
+  completedSubmissions: number;
+  partialSubmissions: number;
+  unmatchedSubmissions: number;
+  assignmentCalendarMismatches: number;
+  followUpsAssigned: number;
+  coverage: string;
+  themes: string[];
+  preferenceBreakdown: PreferenceMetric[];
+  comparisons?: TallySummaryComparisons;
 }

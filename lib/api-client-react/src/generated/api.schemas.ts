@@ -16,6 +16,14 @@ export type TallySummaryComparisons = {
   pendingFollowUps: number;
 };
 
+export interface PreferenceMetric {
+  preference: string;
+  leads: number;
+  completed: number;
+  partial: number;
+  booked: number;
+}
+
 export interface TallySummary {
   periodLabel: string;
   generatedAt: string;
@@ -25,7 +33,15 @@ export interface TallySummary {
   assignedBookings: number;
   bookingRate: number;
   pendingFollowUps: number;
-  comparisons: TallySummaryComparisons;
+  completedSubmissions: number;
+  partialSubmissions: number;
+  unmatchedSubmissions: number;
+  assignmentCalendarMismatches: number;
+  followUpsAssigned: number;
+  coverage: string;
+  themes: string[];
+  preferenceBreakdown: PreferenceMetric[];
+  comparisons?: TallySummaryComparisons;
 }
 
 export interface TallyTrend {

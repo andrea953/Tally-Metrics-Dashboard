@@ -109,6 +109,26 @@ components:
           type: number
         pendingFollowUps:
           type: integer
+        completedSubmissions:
+          type: integer
+        partialSubmissions:
+          type: integer
+        unmatchedSubmissions:
+          type: integer
+        assignmentCalendarMismatches:
+          type: integer
+        followUpsAssigned:
+          type: integer
+        coverage:
+          type: string
+        themes:
+          type: array
+          items:
+            type: string
+        preferenceBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/PreferenceMetric"
         comparisons:
           type: object
           properties:
@@ -130,7 +150,28 @@ components:
         - assignedBookings
         - bookingRate
         - pendingFollowUps
-        - comparisons
+        - completedSubmissions
+        - partialSubmissions
+        - unmatchedSubmissions
+        - assignmentCalendarMismatches
+        - followUpsAssigned
+        - coverage
+        - themes
+        - preferenceBreakdown
+    PreferenceMetric:
+      type: object
+      properties:
+        preference:
+          type: string
+        leads:
+          type: integer
+        completed:
+          type: integer
+        partial:
+          type: integer
+        booked:
+          type: integer
+      required: [preference, leads, completed, partial, booked]
     TallyTrend:
       type: object
       properties:

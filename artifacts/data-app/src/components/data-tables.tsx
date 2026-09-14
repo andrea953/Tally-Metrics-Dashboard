@@ -108,16 +108,15 @@ function BaseTable<T>({ data, columns, loading, title }: { data: T[]; columns: C
 export function PlannersTable({ data, loading }: { data: PlannerMetric[]; loading: boolean }) {
   const columns: ColumnDef<PlannerMetric>[] = [
     { accessorKey: "planner", header: "Planner", cell: ({ row }) => <span className="font-medium">{row.original.planner}</span> },
-    { accessorKey: "preferred", header: "Preferred" },
-    { accessorKey: "assigned", header: "Assigned" },
-    { accessorKey: "bookings", header: "Bookings" },
-    { accessorKey: "conversionRate", header: "Conv. Rate", cell: ({ row }) => formatPercent(row.original.conversionRate) },
-    { accessorKey: "shareOfBookings", header: "Share", cell: ({ row }) => formatPercent(row.original.shareOfBookings) },
+    { accessorKey: "preferred", header: "Selected" },
+    { accessorKey: "assigned", header: "Target assigned" },
+    { accessorKey: "bookings", header: "Calendar" },
+    { accessorKey: "shareOfBookings", header: "Booking share", cell: ({ row }) => formatPercent(row.original.shareOfBookings) },
   ];
-  return <BaseTable data={data} columns={columns} loading={loading} title="Planner Metrics" />;
+  return <BaseTable data={data} columns={columns} loading={loading} title="Planner reconciliation" />;
 }
 
-export function FollowUpsTable({ data, loading }: { data: FollowUp[]; loading: boolean }) {
+export function FollowUpsTable({ data, loading, reportedTotal, reportedAssigned }: { data: FollowUp[]; loading: boolean; reportedTotal: number; reportedAssigned: number }) {
   const columns: ColumnDef<FollowUp>[] = [
     { accessorKey: "client", header: "Client", cell: ({ row }) => <span className="font-medium">{row.original.client}</span> },
     { accessorKey: "planner", header: "Planner" },
@@ -132,5 +131,23 @@ export function FollowUpsTable({ data, loading }: { data: FollowUp[]; loading: b
     { accessorKey: "dueDate", header: "Due Date", cell: ({ row }) => formatDate(row.original.dueDate) },
     { accessorKey: "submitted", header: "Submitted", cell: ({ row }) => formatDate(row.original.submitted) },
   ];
+  if (!loading && data.length === 0) {
+    return (
+      <Card className="border border-border shadow-sm">
+        <CardHeader className="px-5 pt-5 pb-3">
+          <CardTitle className="text-base">EA Follow-Up List</CardTitle>
+        </CardHeader>
+        <CardContent className="px-5 pb-5">
+          <p className="text-3xl font-bold text-primary">{reportedTotal}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Unique unbooked leads, including {reportedAssigned} with Target_Planner assigned.
+          </p>
+          <p className="mt-5 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
+            The Slack digest does not include lead-level names or due dates, so none are invented here.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
   return <BaseTable data={data} columns={columns} loading={loading} title="EA Follow-Up List" />;
 }

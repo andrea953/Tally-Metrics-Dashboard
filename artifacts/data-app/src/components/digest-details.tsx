@@ -1,0 +1,77 @@
+import type { TallySummary } from "@workspace/api-client-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export function DigestDetails({
+  data,
+  loading,
+}: {
+  data?: TallySummary;
+  loading: boolean;
+}) {
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Skeleton className="h-[260px] rounded-lg" />
+        <Skeleton className="h-[260px] rounded-lg" />
+      </div>
+    );
+  }
+
+  if (!data) return null;
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Client-selected planner preference</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-hidden rounded-lg border border-border">
+            <table className="w-full text-sm">
+              <thead className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2.5 font-semibold">Preference</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Leads</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Complete</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Partial</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Booked</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.preferenceBreakdown.map((item) => (
+                  <tr key={item.preference} className="border-b border-border last:border-0">
+                    <td className="px-3 py-2.5 font-medium">{item.preference}</td>
+                    <td className="px-3 py-2.5 text-right">{item.leads}</td>
+                    <td className="px-3 py-2.5 text-right">{item.completed}</td>
+                    <td className="px-3 py-2.5 text-right">{item.partial}</td>
+                    <td className="px-3 py-2.5 text-right">{item.booked}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Consultation themes</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="space-y-2 text-sm">
+            {data.themes.map((theme) => (
+              <li key={theme} className="flex gap-2">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                <span>{theme}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+            <span className="font-semibold">Coverage:</span> {data.coverage}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

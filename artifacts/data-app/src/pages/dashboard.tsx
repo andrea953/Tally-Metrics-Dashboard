@@ -4,11 +4,11 @@ import { DarkModeToggle, PdfExportButton, SplitRefreshButton } from "@/component
 import { KpiCards } from "@/components/kpis";
 import { TrendsChart, PlannerBarChart } from "@/components/charts";
 import { PlannersTable, FollowUpsTable } from "@/components/data-tables";
+import { DigestDetails } from "@/components/digest-details";
 import { DATA_SOURCES } from "@/lib/constants";
 
 export default function Dashboard() {
   const [isDark, setIsDark] = useState(false);
-  const [weeksPreset, setWeeksPreset] = useState("8");
   const [plannerFilter, setPlannerFilter] = useState("all");
 
   const summaryQuery = useGetTallySummary();
@@ -40,13 +40,8 @@ export default function Dashboard() {
   // Derived filtered data
   const trendsData = useMemo(() => {
     if (!trendsQuery.data) return [];
-    let filtered = [...trendsQuery.data];
-    if (weeksPreset !== "all") {
-      const w = parseInt(weeksPreset, 10);
-      filtered = filtered.slice(-w);
-    }
-    return filtered;
-  }, [trendsQuery.data, weeksPreset]);
+    return [...trendsQuery.data];
+  }, [trendsQuery.data]);
 
   const plannersData = useMemo(() => {
     if (!plannersQuery.data) return [];
@@ -104,18 +99,11 @@ export default function Dashboard() {
 
         {/* Filters Row */}
         <div className="flex flex-wrap items-end gap-3 mb-6 print:hidden">
-          <div className="w-[200px]">
-            <label className="text-[13px] font-semibold mb-1.5 block text-muted-foreground uppercase tracking-wide">Date Range</label>
-            <select 
-              value={weeksPreset} 
-              onChange={(e) => setWeeksPreset(e.target.value)}
-              className="w-full bg-card border border-border text-foreground text-sm rounded-md px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
-            >
-              <option value="4">Last 4 weeks</option>
-              <option value="8">Last 8 weeks</option>
-              <option value="12">Last 12 weeks</option>
-              <option value="all">All time</option>
-            </select>
+          <div className="w-[240px]">
+            <label className="text-[13px] font-semibold mb-1.5 block text-muted-foreground uppercase tracking-wide">Reporting window</label>
+            <div className="w-full bg-card border border-border text-foreground text-sm rounded-md px-3 py-2 shadow-sm">
+              Sep 7–14, 2026
+            </div>
           </div>
           <div className="w-[220px]">
             <label className="text-[13px] font-semibold mb-1.5 block text-muted-foreground uppercase tracking-wide">Planner</label>
@@ -131,6 +119,7 @@ export default function Dashboard() {
         </div>
 
         <KpiCards data={summaryQuery.data} loading={loading} />
+        <DigestDetails data={summaryQuery.data} loading={loading} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <TrendsChart data={trendsData} loading={loading} isDark={isDark} />
@@ -139,7 +128,12 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <PlannersTable data={plannersData} loading={loading} />
-          <FollowUpsTable data={followUpsData} loading={loading} />
+          <FollowUpsTable
+            data={followUpsData}
+            loading={loading}
+            reportedTotal={summaryQuery.data?.pendingFollowUps ?? 0}
+            reportedAssigned={summaryQuery.data?.followUpsAssigned ?? 0}
+          />
         </div>
 
       </div>
