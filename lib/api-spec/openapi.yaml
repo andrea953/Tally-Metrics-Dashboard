@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: tally
+    description: Automated weekly Tally check metrics
 paths:
   /healthz:
     get:
@@ -24,6 +26,60 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /tally/summary:
+    get:
+      operationId: getTallySummary
+      tags: [tally]
+      summary: Get the latest Tally check summary
+      responses:
+        "200":
+          description: Current period summary and comparison
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TallySummary"
+  /tally/trends:
+    get:
+      operationId: getTallyTrends
+      tags: [tally]
+      summary: Get weekly Tally check trends
+      responses:
+        "200":
+          description: Weekly submissions, conversions, and bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TallyTrend"
+  /tally/planners:
+    get:
+      operationId: getTallyPlanners
+      tags: [tally]
+      summary: Get planner assignment and booking breakdown
+      responses:
+        "200":
+          description: Planner performance breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlannerMetric"
+  /tally/follow-ups:
+    get:
+      operationId: getTallyFollowUps
+      tags: [tally]
+      summary: Get the latest EA follow-up list
+      responses:
+        "200":
+          description: Follow-up queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FollowUp"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +89,91 @@ components:
           type: string
       required:
         - status
+    TallySummary:
+      type: object
+      properties:
+        periodLabel:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        submissions:
+          type: integer
+        calendarConversions:
+          type: integer
+        conversionRate:
+          type: number
+        assignedBookings:
+          type: integer
+        bookingRate:
+          type: number
+        pendingFollowUps:
+          type: integer
+        comparisons:
+          type: object
+          properties:
+            submissions:
+              type: number
+            conversionRate:
+              type: number
+            assignedBookings:
+              type: number
+            pendingFollowUps:
+              type: number
+          required: [submissions, conversionRate, assignedBookings, pendingFollowUps]
+      required:
+        - periodLabel
+        - generatedAt
+        - submissions
+        - calendarConversions
+        - conversionRate
+        - assignedBookings
+        - bookingRate
+        - pendingFollowUps
+        - comparisons
+    TallyTrend:
+      type: object
+      properties:
+        week:
+          type: string
+        submissions:
+          type: integer
+        calendarConversions:
+          type: integer
+        assignedBookings:
+          type: integer
+      required: [week, submissions, calendarConversions, assignedBookings]
+    PlannerMetric:
+      type: object
+      properties:
+        planner:
+          type: string
+        preferred:
+          type: integer
+        assigned:
+          type: integer
+        bookings:
+          type: integer
+        conversionRate:
+          type: number
+        shareOfBookings:
+          type: number
+      required: [planner, preferred, assigned, bookings, conversionRate, shareOfBookings]
+    FollowUp:
+      type: object
+      properties:
+        id:
+          type: string
+        client:
+          type: string
+        planner:
+          type: string
+        status:
+          type: string
+          enum: [Due today, Overdue, Scheduled]
+        dueDate:
+          type: string
+        submitted:
+          type: string
+      required: [id, client, planner, status, dueDate, submitted]
 
