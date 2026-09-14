@@ -17,6 +17,9 @@ import type {
 
 import type {
   FollowUp,
+  GetTallyPlannersParams,
+  GetTallySummaryParams,
+  GetTallyTrendsParams,
   HealthStatus,
   PlannerMetric,
   TallySummary,
@@ -128,20 +131,27 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
 
 
-export const getGetTallySummaryUrl = () => {
+export const getGetTallySummaryUrl = (params?: GetTallySummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/tally/summary`
+  return stringifiedParams.length > 0 ? `/api/tally/summary?${stringifiedParams}` : `/api/tally/summary`
 }
 
 /**
  * @summary Get the latest Tally check summary
  */
-export const getTallySummary = async ( options?: Parameters<typeof customFetch>[1]): Promise<TallySummary> => {
+export const getTallySummary = async (params?: GetTallySummaryParams, options?: Parameters<typeof customFetch>[1]): Promise<TallySummary> => {
 
-  return customFetch<TallySummary>(getGetTallySummaryUrl(),
+  return customFetch<TallySummary>(getGetTallySummaryUrl(params),
   {
     ...options,
     method: 'GET'
@@ -154,23 +164,23 @@ export const getTallySummary = async ( options?: Parameters<typeof customFetch>[
 
 
 
-export const getGetTallySummaryQueryKey = () => {
+export const getGetTallySummaryQueryKey = (params?: GetTallySummaryParams,) => {
     return [
-    `/api/tally/summary`
+    `/api/tally/summary`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetTallySummaryQueryOptions = <TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTallySummaryQueryOptions = <TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<unknown>>(params?: GetTallySummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetTallySummaryQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetTallySummaryQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTallySummary>>> = ({ signal }) => getTallySummary({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTallySummary>>> = ({ signal }) => getTallySummary(params, { signal, ...requestOptions });
 
 
 
@@ -188,11 +198,11 @@ export type GetTallySummaryQueryError = ErrorType<unknown>
  */
 
 export function useGetTallySummary<TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: GetTallySummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetTallySummaryQueryOptions(options)
+  const queryOptions = getGetTallySummaryQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -205,20 +215,27 @@ export function useGetTallySummary<TData = Awaited<ReturnType<typeof getTallySum
 
 
 
-export const getGetTallyTrendsUrl = () => {
+export const getGetTallyTrendsUrl = (params?: GetTallyTrendsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/tally/trends`
+  return stringifiedParams.length > 0 ? `/api/tally/trends?${stringifiedParams}` : `/api/tally/trends`
 }
 
 /**
  * @summary Get weekly Tally check trends
  */
-export const getTallyTrends = async ( options?: Parameters<typeof customFetch>[1]): Promise<TallyTrend[]> => {
+export const getTallyTrends = async (params?: GetTallyTrendsParams, options?: Parameters<typeof customFetch>[1]): Promise<TallyTrend[]> => {
 
-  return customFetch<TallyTrend[]>(getGetTallyTrendsUrl(),
+  return customFetch<TallyTrend[]>(getGetTallyTrendsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -231,23 +248,23 @@ export const getTallyTrends = async ( options?: Parameters<typeof customFetch>[1
 
 
 
-export const getGetTallyTrendsQueryKey = () => {
+export const getGetTallyTrendsQueryKey = (params?: GetTallyTrendsParams,) => {
     return [
-    `/api/tally/trends`
+    `/api/tally/trends`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetTallyTrendsQueryOptions = <TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTallyTrendsQueryOptions = <TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<unknown>>(params?: GetTallyTrendsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetTallyTrendsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetTallyTrendsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTallyTrends>>> = ({ signal }) => getTallyTrends({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTallyTrends>>> = ({ signal }) => getTallyTrends(params, { signal, ...requestOptions });
 
 
 
@@ -265,11 +282,11 @@ export type GetTallyTrendsQueryError = ErrorType<unknown>
  */
 
 export function useGetTallyTrends<TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: GetTallyTrendsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetTallyTrendsQueryOptions(options)
+  const queryOptions = getGetTallyTrendsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -282,20 +299,27 @@ export function useGetTallyTrends<TData = Awaited<ReturnType<typeof getTallyTren
 
 
 
-export const getGetTallyPlannersUrl = () => {
+export const getGetTallyPlannersUrl = (params?: GetTallyPlannersParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/tally/planners`
+  return stringifiedParams.length > 0 ? `/api/tally/planners?${stringifiedParams}` : `/api/tally/planners`
 }
 
 /**
  * @summary Get planner assignment and booking breakdown
  */
-export const getTallyPlanners = async ( options?: Parameters<typeof customFetch>[1]): Promise<PlannerMetric[]> => {
+export const getTallyPlanners = async (params?: GetTallyPlannersParams, options?: Parameters<typeof customFetch>[1]): Promise<PlannerMetric[]> => {
 
-  return customFetch<PlannerMetric[]>(getGetTallyPlannersUrl(),
+  return customFetch<PlannerMetric[]>(getGetTallyPlannersUrl(params),
   {
     ...options,
     method: 'GET'
@@ -308,23 +332,23 @@ export const getTallyPlanners = async ( options?: Parameters<typeof customFetch>
 
 
 
-export const getGetTallyPlannersQueryKey = () => {
+export const getGetTallyPlannersQueryKey = (params?: GetTallyPlannersParams,) => {
     return [
-    `/api/tally/planners`
+    `/api/tally/planners`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetTallyPlannersQueryOptions = <TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTallyPlannersQueryOptions = <TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<unknown>>(params?: GetTallyPlannersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetTallyPlannersQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetTallyPlannersQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTallyPlanners>>> = ({ signal }) => getTallyPlanners({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTallyPlanners>>> = ({ signal }) => getTallyPlanners(params, { signal, ...requestOptions });
 
 
 
@@ -342,11 +366,11 @@ export type GetTallyPlannersQueryError = ErrorType<unknown>
  */
 
 export function useGetTallyPlanners<TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: GetTallyPlannersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetTallyPlannersQueryOptions(options)
+  const queryOptions = getGetTallyPlannersQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

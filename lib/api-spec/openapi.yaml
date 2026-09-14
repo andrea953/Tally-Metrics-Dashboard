@@ -31,6 +31,8 @@ paths:
       operationId: getTallySummary
       tags: [tally]
       summary: Get the latest Tally check summary
+      parameters:
+        - $ref: "#/components/parameters/ReportingRange"
       responses:
         "200":
           description: Current period summary and comparison
@@ -43,6 +45,8 @@ paths:
       operationId: getTallyTrends
       tags: [tally]
       summary: Get weekly Tally check trends
+      parameters:
+        - $ref: "#/components/parameters/ReportingRange"
       responses:
         "200":
           description: Weekly submissions, conversions, and bookings
@@ -57,6 +61,8 @@ paths:
       operationId: getTallyPlanners
       tags: [tally]
       summary: Get planner assignment and booking breakdown
+      parameters:
+        - $ref: "#/components/parameters/ReportingRange"
       responses:
         "200":
           description: Planner performance breakdown
@@ -81,6 +87,16 @@ paths:
                 items:
                   $ref: "#/components/schemas/FollowUp"
 components:
+  parameters:
+    ReportingRange:
+      name: range
+      in: query
+      required: false
+      description: Reporting range; defaults to the latest week
+      schema:
+        type: string
+        enum: [week, 4weeks, 12weeks, all]
+        default: week
   schemas:
     HealthStatus:
       type: object
@@ -97,6 +113,14 @@ components:
         generatedAt:
           type: string
           format: date-time
+        sourceStatus:
+          type: string
+          enum: [live, fallback]
+        sourceVerifiedAt:
+          type: string
+          format: date-time
+        sourceDetail:
+          type: string
         submissions:
           type: integer
         calendarConversions:
@@ -144,6 +168,9 @@ components:
       required:
         - periodLabel
         - generatedAt
+        - sourceStatus
+        - sourceVerifiedAt
+        - sourceDetail
         - submissions
         - calendarConversions
         - conversionRate

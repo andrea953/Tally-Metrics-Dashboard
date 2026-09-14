@@ -10,10 +10,13 @@ import { DATA_SOURCES } from "@/lib/constants";
 export default function Dashboard() {
   const [isDark, setIsDark] = useState(false);
   const [plannerFilter, setPlannerFilter] = useState("all");
+  const [reportingRange, setReportingRange] = useState<
+    "week" | "4weeks" | "12weeks" | "all"
+  >("week");
 
-  const summaryQuery = useGetTallySummary();
-  const trendsQuery = useGetTallyTrends();
-  const plannersQuery = useGetTallyPlanners();
+  const summaryQuery = useGetTallySummary({ range: reportingRange });
+  const trendsQuery = useGetTallyTrends({ range: reportingRange });
+  const plannersQuery = useGetTallyPlanners({ range: reportingRange });
   const followUpsQuery = useGetTallyFollowUps();
 
   const loading = summaryQuery.isLoading || summaryQuery.isFetching ||
@@ -85,7 +88,19 @@ export default function Dashboard() {
                 ))}
               </div>
             )}
-            {lastRefreshed && <p className="text-[12px] text-muted-foreground mt-3">Last refresh: {lastRefreshed}</p>}
+            {summaryQuery.data && (
+              <div className="mt-3 flex items-center gap-2 text-[12px] text-muted-foreground">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    summaryQuery.data.sourceStatus === "live"
+                      ? "bg-emerald-500"
+                      : "bg-amber-500"
+                  }`}
+                />
+                <span>{summaryQuery.data.sourceDetail}</span>
+              </div>
+            )}
+            {lastRefreshed && <p className="text-[12px] text-muted-foreground mt-1.5">Last refresh: {lastRefreshed}</p>}
           </div>
           
           <div className="flex flex-col items-end gap-3 pt-2">
@@ -101,9 +116,29 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-end gap-3 mb-6 print:hidden">
           <div className="w-[240px]">
             <label className="text-[13px] font-semibold mb-1.5 block text-muted-foreground uppercase tracking-wide">Reporting window</label>
-            <div className="w-full bg-card border border-border text-foreground text-sm rounded-md px-3 py-2 shadow-sm">
-              Sep 7–14, 2026
-            </div>
+            <select
+              value={reportingRange}
+              onChange={(event) =>
+                setReportingRange(
+                  event.target.value as
+                    | "week"
+                    | "4weeks"
+                    | "12weeks"
+                    | "all",
+                )
+              }
+              className="w-full bg-card border border-border text-foreground text-sm rounded-md px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
+            >
+              <option value="week">Latest week</option>
+              <option value="4weeks">Last 4 weeks</option>
+              <option value="12weeks">Last 12 weeks</option>
+              <option value="all">All available history</option>
+            </select>
+            {summaryQuery.data && (
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
+                {summaryQuery.data.periodLabel}
+              </p>
+            )}
           </div>
           <div className="w-[220px]">
             <label className="text-[13px] font-semibold mb-1.5 block text-muted-foreground uppercase tracking-wide">Planner</label>

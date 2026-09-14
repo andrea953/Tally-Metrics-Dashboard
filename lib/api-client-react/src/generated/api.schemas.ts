@@ -9,6 +9,14 @@ export interface HealthStatus {
   status: string;
 }
 
+export type TallySummarySourceStatus = typeof TallySummarySourceStatus[keyof typeof TallySummarySourceStatus];
+
+
+export const TallySummarySourceStatus = {
+  live: 'live',
+  fallback: 'fallback',
+} as const;
+
 export type TallySummaryComparisons = {
   submissions: number;
   conversionRate: number;
@@ -27,6 +35,9 @@ export interface PreferenceMetric {
 export interface TallySummary {
   periodLabel: string;
   generatedAt: string;
+  sourceStatus: TallySummarySourceStatus;
+  sourceVerifiedAt: string;
+  sourceDetail: string;
   submissions: number;
   calendarConversions: number;
   conversionRate: number;
@@ -77,4 +88,35 @@ export interface FollowUp {
   dueDate: string;
   submitted: string;
 }
+
+export type ReportingRangeParameter = typeof ReportingRangeParameter[keyof typeof ReportingRangeParameter];
+
+
+export const ReportingRangeParameter = {
+  week: 'week',
+  '4weeks': '4weeks',
+  '12weeks': '12weeks',
+  all: 'all',
+} as const;
+
+export type GetTallySummaryParams = {
+/**
+ * Reporting range; defaults to the latest week
+ */
+range?: ReportingRangeParameter;
+};
+
+export type GetTallyTrendsParams = {
+/**
+ * Reporting range; defaults to the latest week
+ */
+range?: ReportingRangeParameter;
+};
+
+export type GetTallyPlannersParams = {
+/**
+ * Reporting range; defaults to the latest week
+ */
+range?: ReportingRangeParameter;
+};
 

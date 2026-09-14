@@ -20,9 +20,18 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary Get the latest Tally check summary
  */
+export const getTallySummaryQueryRangeDefault = `week`;
+
+export const GetTallySummaryQueryParams = zod.object({
+  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallySummaryQueryRangeDefault).describe('Reporting range; defaults to the latest week')
+})
+
 export const GetTallySummaryResponse = zod.object({
   "periodLabel": zod.string(),
   "generatedAt": zod.coerce.date(),
+  "sourceStatus": zod.enum(['live', 'fallback']),
+  "sourceVerifiedAt": zod.coerce.date(),
+  "sourceDetail": zod.string(),
   "submissions": zod.number().int(),
   "calendarConversions": zod.number().int(),
   "conversionRate": zod.number(),
@@ -55,6 +64,12 @@ export const GetTallySummaryResponse = zod.object({
 /**
  * @summary Get weekly Tally check trends
  */
+export const getTallyTrendsQueryRangeDefault = `week`;
+
+export const GetTallyTrendsQueryParams = zod.object({
+  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyTrendsQueryRangeDefault).describe('Reporting range; defaults to the latest week')
+})
+
 export const GetTallyTrendsResponseItem = zod.object({
   "week": zod.string(),
   "submissions": zod.number().int(),
@@ -67,6 +82,12 @@ export const GetTallyTrendsResponse = zod.array(GetTallyTrendsResponseItem)
 /**
  * @summary Get planner assignment and booking breakdown
  */
+export const getTallyPlannersQueryRangeDefault = `week`;
+
+export const GetTallyPlannersQueryParams = zod.object({
+  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyPlannersQueryRangeDefault).describe('Reporting range; defaults to the latest week')
+})
+
 export const GetTallyPlannersResponseItem = zod.object({
   "planner": zod.string(),
   "preferred": zod.number().int(),

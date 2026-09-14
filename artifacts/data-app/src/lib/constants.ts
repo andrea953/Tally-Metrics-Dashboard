@@ -14,4 +14,8 @@ export const CHART_COLOR_LIST = [
   CHART_COLORS.pink,
 ];
 
-export const DATA_SOURCES = ["Slack weekly digest", "Tally + 4 calendars"];
+export const DATA_SOURCES = [
+  "Slack #tally",
+  "Verified weekly digest",
+  "4 planner calendars",
+];

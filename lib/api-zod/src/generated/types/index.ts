@@ -8,9 +8,14 @@
 
 export * from './followUp';
 export * from './followUpStatus';
+export * from './getTallyPlannersParams';
+export * from './getTallySummaryParams';
+export * from './getTallyTrendsParams';
 export * from './healthStatus';
 export * from './plannerMetric';
 export * from './preferenceMetric';
+export * from './reportingRangeParameter';
 export * from './tallySummary';
 export * from './tallySummaryComparisons';
+export * from './tallySummarySourceStatus';
 export * from './tallyTrend';

@@ -7,10 +7,14 @@
  */
 import type { PreferenceMetric } from './preferenceMetric';
 import type { TallySummaryComparisons } from './tallySummaryComparisons';
+import type { TallySummarySourceStatus } from './tallySummarySourceStatus';
 
 export interface TallySummary {
   periodLabel: string;
   generatedAt: Date;
+  sourceStatus: TallySummarySourceStatus;
+  sourceVerifiedAt: Date;
+  sourceDetail: string;
   submissions: number;
   calendarConversions: number;
   conversionRate: number;
