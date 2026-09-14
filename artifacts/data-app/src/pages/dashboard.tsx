@@ -1,0 +1,148 @@
+import { useState, useMemo } from "react";
+import { useGetTallySummary, useGetTallyTrends, useGetTallyPlanners, useGetTallyFollowUps } from "@workspace/api-client-react";
+import { DarkModeToggle, PdfExportButton, SplitRefreshButton } from "@/components/dashboard-controls";
+import { KpiCards } from "@/components/kpis";
+import { TrendsChart, PlannerBarChart } from "@/components/charts";
+import { PlannersTable, FollowUpsTable } from "@/components/data-tables";
+import { DATA_SOURCES } from "@/lib/constants";
+
+export default function Dashboard() {
+  const [isDark, setIsDark] = useState(false);
+  const [weeksPreset, setWeeksPreset] = useState("8");
+  const [plannerFilter, setPlannerFilter] = useState("all");
+
+  const summaryQuery = useGetTallySummary();
+  const trendsQuery = useGetTallyTrends();
+  const plannersQuery = useGetTallyPlanners();
+  const followUpsQuery = useGetTallyFollowUps();
+
+  const loading = summaryQuery.isLoading || summaryQuery.isFetching ||
+                  trendsQuery.isLoading || trendsQuery.isFetching ||
+                  plannersQuery.isLoading || plannersQuery.isFetching ||
+                  followUpsQuery.isLoading || followUpsQuery.isFetching;
+
+  const maxUpdatedAt = Math.max(
+    summaryQuery.dataUpdatedAt || 0,
+    trendsQuery.dataUpdatedAt || 0,
+    plannersQuery.dataUpdatedAt || 0,
+    followUpsQuery.dataUpdatedAt || 0
+  );
+
+  const lastRefreshed = maxUpdatedAt > 0
+    ? (() => {
+        const d = new Date(maxUpdatedAt);
+        const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase();
+        const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        return `${time} on ${date}`;
+      })()
+    : null;
+
+  // Derived filtered data
+  const trendsData = useMemo(() => {
+    if (!trendsQuery.data) return [];
+    let filtered = [...trendsQuery.data];
+    if (weeksPreset !== "all") {
+      const w = parseInt(weeksPreset, 10);
+      filtered = filtered.slice(-w);
+    }
+    return filtered;
+  }, [trendsQuery.data, weeksPreset]);
+
+  const plannersData = useMemo(() => {
+    if (!plannersQuery.data) return [];
+    if (plannerFilter === "all") return plannersQuery.data;
+    return plannersQuery.data.filter(p => p.planner === plannerFilter);
+  }, [plannersQuery.data, plannerFilter]);
+
+  const followUpsData = useMemo(() => {
+    if (!followUpsQuery.data) return [];
+    if (plannerFilter === "all") return followUpsQuery.data;
+    return followUpsQuery.data.filter(f => f.planner === plannerFilter);
+  }, [followUpsQuery.data, plannerFilter]);
+
+  const uniquePlanners = useMemo(() => {
+    if (!plannersQuery.data) return [];
+    return Array.from(new Set(plannersQuery.data.map(p => p.planner))).sort();
+  }, [plannersQuery.data]);
+
+  return (
+    <div className="min-h-screen bg-background text-foreground px-5 py-4 pt-[32px] pb-[32px] pl-[24px] pr-[24px] transition-colors duration-200">
+      <div className="max-w-[1400px] mx-auto space-y-6">
+        
+        {/* Header */}
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="pt-2">
+            <h1 className="font-bold text-[32px] tracking-tight">Tally Weekly Metrics</h1>
+            <p className="text-muted-foreground mt-1.5 text-[14px]">Overview of automated weekly Tally intake and planner booking flow</p>
+            
+            {DATA_SOURCES.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                <span className="text-[12px] text-muted-foreground shrink-0">Data Sources:</span>
+                {DATA_SOURCES.map((source) => (
+                  <span
+                    key={source}
+                    className="text-[12px] font-bold rounded px-2 py-0.5 truncate print:!bg-[rgb(229,231,235)] print:!text-[rgb(75,85,99)]"
+                    title={source}
+                    style={{ maxWidth: "20ch", backgroundColor: isDark ? "rgba(255,255,255,0.1)" : "rgb(229, 231, 235)", color: isDark ? "#c8c9cc" : "rgb(75, 85, 99)" }}
+                  >
+                    {source}
+                  </span>
+                ))}
+              </div>
+            )}
+            {lastRefreshed && <p className="text-[12px] text-muted-foreground mt-3">Last refresh: {lastRefreshed}</p>}
+          </div>
+          
+          <div className="flex flex-col items-end gap-3 pt-2">
+            <div className="flex items-center gap-3 print:hidden">
+              <SplitRefreshButton loading={loading} isDark={isDark} />
+              <PdfExportButton disabled={loading} isDark={isDark} />
+              <DarkModeToggle isDark={isDark} setIsDark={setIsDark} />
+            </div>
+          </div>
+        </div>
+
+        {/* Filters Row */}
+        <div className="flex flex-wrap items-end gap-3 mb-6 print:hidden">
+          <div className="w-[200px]">
+            <label className="text-[13px] font-semibold mb-1.5 block text-muted-foreground uppercase tracking-wide">Date Range</label>
+            <select 
+              value={weeksPreset} 
+              onChange={(e) => setWeeksPreset(e.target.value)}
+              className="w-full bg-card border border-border text-foreground text-sm rounded-md px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
+            >
+              <option value="4">Last 4 weeks</option>
+              <option value="8">Last 8 weeks</option>
+              <option value="12">Last 12 weeks</option>
+              <option value="all">All time</option>
+            </select>
+          </div>
+          <div className="w-[220px]">
+            <label className="text-[13px] font-semibold mb-1.5 block text-muted-foreground uppercase tracking-wide">Planner</label>
+            <select 
+              value={plannerFilter} 
+              onChange={(e) => setPlannerFilter(e.target.value)}
+              className="w-full bg-card border border-border text-foreground text-sm rounded-md px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
+            >
+              <option value="all">All Planners</option>
+              {uniquePlanners.map(p => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <KpiCards data={summaryQuery.data} loading={loading} />
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <TrendsChart data={trendsData} loading={loading} isDark={isDark} />
+          <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <PlannersTable data={plannersData} loading={loading} />
+          <FollowUpsTable data={followUpsData} loading={loading} />
+        </div>
+
+      </div>
+    </div>
+  );
+}

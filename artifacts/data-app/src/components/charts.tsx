@@ -1,0 +1,101 @@
+import { LineChart, Line, ComposedChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CHART_COLORS } from "@/lib/constants";
+import { CsvExportButton } from "@/components/dashboard-controls";
+import { TallyTrend, PlannerMetric } from "@workspace/api-client-react";
+
+function CustomTooltip({ active, payload, label }: any) {
+  if (!active || !payload || payload.length === 0) return null;
+  return (
+    <div style={{ backgroundColor: "#fff", borderRadius: "6px", padding: "10px 14px", border: "1px solid #e0e0e0", color: "#1a1a1a", fontSize: "13px" }}>
+      <div style={{ marginBottom: "6px", fontWeight: 600, display: "flex", alignItems: "center", gap: "6px" }}>
+        {label}
+      </div>
+      {payload.map((entry: any, index: number) => (
+        <div key={index} style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "3px" }}>
+          {entry.color && entry.color !== "#ffffff" && (
+            <span style={{ display: "inline-block", width: "10px", height: "10px", borderRadius: "2px", backgroundColor: entry.color, flexShrink: 0 }} />
+          )}
+          <span style={{ color: "#444" }}>{entry.name}</span>
+          <span style={{ marginLeft: "auto", fontWeight: 600 }}>
+            {typeof entry.value === "number" ? entry.value.toLocaleString() : entry.value}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CustomLegend({ payload }: any) {
+  if (!payload || payload.length === 0) return null;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 16px", fontSize: "13px", marginTop: "8px" }}>
+      {payload.map((entry: any, index: number) => (
+        <div key={index} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <span style={{ display: "inline-block", width: "10px", height: "10px", borderRadius: "2px", backgroundColor: entry.color, flexShrink: 0 }} />
+          <span>{entry.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TrendsChart({ data, loading, isDark }: { data: TallyTrend[]; loading: boolean; isDark: boolean }) {
+  const gridColor = isDark ? "rgba(255,255,255,0.08)" : "#e5e5e5";
+  const tickColor = isDark ? "#98999C" : "#71717a";
+
+  return (
+    <Card className="flex flex-col h-[400px]">
+      <CardHeader className="px-4 pt-4 pb-2 flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-base">Weekly Intake Trends</CardTitle>
+        <CsvExportButton data={data} filename="tally-trends.csv" isDark={isDark} loading={loading} />
+      </CardHeader>
+      <CardContent className="flex-1 min-h-0 pt-4">
+        {loading ? <Skeleton className="w-full h-full" /> : (
+          <ResponsiveContainer width="100%" height="100%" debounce={0}>
+            <LineChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+              <XAxis dataKey="week" tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} />
+              <YAxis tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} />
+              <Tooltip content={<CustomTooltip />} isAnimationActive={false} cursor={{ stroke: tickColor, strokeDasharray: '3 3' }} />
+              <Legend content={<CustomLegend />} />
+              <Line type="linear" dataKey="submissions" name="Submissions" stroke={CHART_COLORS.blue} strokeWidth={2} dot={false} activeDot={{ r: 5, fill: CHART_COLORS.blue, stroke: '#ffffff', strokeWidth: 3 }} isAnimationActive={false} />
+              <Line type="linear" dataKey="calendarConversions" name="Calendar Conversions" stroke={CHART_COLORS.purple} strokeWidth={2} dot={false} activeDot={{ r: 5, fill: CHART_COLORS.purple, stroke: '#ffffff', strokeWidth: 3 }} isAnimationActive={false} />
+              <Line type="linear" dataKey="assignedBookings" name="Assigned Bookings" stroke={CHART_COLORS.green} strokeWidth={2} dot={false} activeDot={{ r: 5, fill: CHART_COLORS.green, stroke: '#ffffff', strokeWidth: 3 }} isAnimationActive={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function PlannerBarChart({ data, loading, isDark }: { data: PlannerMetric[]; loading: boolean; isDark: boolean }) {
+  const gridColor = isDark ? "rgba(255,255,255,0.08)" : "#e5e5e5";
+  const tickColor = isDark ? "#98999C" : "#71717a";
+
+  return (
+    <Card className="flex flex-col h-[400px]">
+      <CardHeader className="px-4 pt-4 pb-2 flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-base">Planner Assignments vs Preferences</CardTitle>
+        <CsvExportButton data={data} filename="planner-assignments.csv" isDark={isDark} loading={loading} />
+      </CardHeader>
+      <CardContent className="flex-1 min-h-0 pt-4">
+        {loading ? <Skeleton className="w-full h-full" /> : (
+          <ResponsiveContainer width="100%" height="100%" debounce={0}>
+            <ComposedChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+              <XAxis dataKey="planner" tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} />
+              <YAxis tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} />
+              <Tooltip content={<CustomTooltip />} isAnimationActive={false} cursor={false} />
+              <Legend content={<CustomLegend />} />
+              <Bar dataKey="preferred" name="Preferred" fill={CHART_COLORS.purple} fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} isAnimationActive={false} radius={[2, 2, 0, 0]} />
+              <Bar dataKey="assigned" name="Assigned" fill={CHART_COLORS.blue} fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} isAnimationActive={false} radius={[2, 2, 0, 0]} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
