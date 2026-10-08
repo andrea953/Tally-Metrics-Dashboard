@@ -49,13 +49,24 @@ export const GetTallySummaryResponse = zod.object({
   "assignmentCalendarMismatches": zod.number().int().nullable(),
   "followUpsAssigned": zod.number().int().nullable(),
   "coverage": zod.string(),
+  "matching": zod.union([zod.object({
+  "eligibleSubmissions": zod.number().int(),
+  "excludedSubmissions": zod.number().int(),
+  "matchedSubmissions": zod.number().int().nullable(),
+  "withoutVerifiedMatch": zod.number().int().nullable(),
+  "missingIdentityEvents": zod.number().int(),
+  "ambiguousIdentityEvents": zod.number().int(),
+  "observationEnd": zod.string(),
+  "detail": zod.string()
+}),zod.null()]),
   "themes": zod.array(zod.string()),
   "preferenceBreakdown": zod.array(zod.object({
   "preference": zod.string(),
   "leads": zod.number().int().nullable(),
   "completed": zod.number().int(),
   "partial": zod.number().int().nullable(),
-  "booked": zod.number().int().nullable()
+  "booked": zod.number().int().nullable(),
+  "matchEligible": zod.number().int().nullable()
 })),
   "historicalDigest": zod.union([zod.object({
   "periodLabel": zod.string(),

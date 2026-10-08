@@ -15,4 +15,6 @@ export interface PreferenceMetric {
   partial: number | null;
   /** @nullable */
   booked: number | null;
+  /** @nullable */
+  matchEligible: number | null;
 }

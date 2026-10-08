@@ -167,6 +167,10 @@ components:
           type: [integer, "null"]
         coverage:
           type: string
+        matching:
+          oneOf:
+            - $ref: "#/components/schemas/SubmissionMatching"
+            - type: "null"
         themes:
           type: array
           items:
@@ -213,9 +217,30 @@ components:
         - assignmentCalendarMismatches
         - followUpsAssigned
         - coverage
+        - matching
         - themes
         - preferenceBreakdown
         - historicalDigest
+    SubmissionMatching:
+      type: object
+      properties:
+        eligibleSubmissions:
+          type: integer
+        excludedSubmissions:
+          type: integer
+        matchedSubmissions:
+          type: [integer, "null"]
+        withoutVerifiedMatch:
+          type: [integer, "null"]
+        missingIdentityEvents:
+          type: integer
+        ambiguousIdentityEvents:
+          type: integer
+        observationEnd:
+          type: string
+        detail:
+          type: string
+      required: [eligibleSubmissions, excludedSubmissions, matchedSubmissions, withoutVerifiedMatch, missingIdentityEvents, ambiguousIdentityEvents, observationEnd, detail]
     PreferenceMetric:
       type: object
       properties:
@@ -229,7 +254,9 @@ components:
           type: [integer, "null"]
         booked:
           type: [integer, "null"]
-      required: [preference, leads, completed, partial, booked]
+        matchEligible:
+          type: [integer, "null"]
+      required: [preference, leads, completed, partial, booked, matchEligible]
     HistoricalDigest:
       type: object
       properties:

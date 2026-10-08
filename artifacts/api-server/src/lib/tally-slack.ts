@@ -1,4 +1,5 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
+import { normalizeClientEmail, type TallySubmission } from "./tally-matching";
 
 const TALLY_CHANNEL_ID = "C0C06GP7JSU";
 const HISTORY_START = "2026-08-01T04:00:00.000Z";
@@ -32,6 +33,7 @@ export type TallySlackAggregate = {
 
 export type TallySlackHistory = {
   weeks: TallySlackAggregate[];
+  submissions: TallySubmission[];
   latestSubmissionAt: string;
   verifiedAt: string;
 };
@@ -73,7 +75,7 @@ function normalizePlanner(value: string): string {
   return aliases[value] ?? value;
 }
 
-function parseSubmissionFields(message: SlackMessage): Record<string, string> {
+export function parseSubmissionFields(message: SlackMessage): Record<string, string> {
   const fields: Record<string, string> = {};
 
   for (const block of message.blocks ?? []) {
@@ -119,15 +121,16 @@ async function fetchTallyAggregate(): Promise<TallySlackHistory> {
     }
   } while (cursor);
 
-  const submissions = messages.filter(
+  const submissions = [...new Map(messages.filter(
     (message) => message.text === SUBMISSION_TEXT && Number(message.ts) > 0,
-  );
+  ).map(message => [message.ts, message])).values()];
 
   if (submissions.length === 0) {
     throw new Error("No Tally submissions were returned for the reporting window");
   }
 
   const weeks = new Map<string, TallySlackAggregate>();
+  const identities: TallySubmission[] = [];
   let latestSubmissionAt = "";
   for (const message of submissions) {
     const timestamp = new Date(Number(message.ts) * 1000).toISOString();
@@ -145,6 +148,13 @@ async function fetchTallyAggregate(): Promise<TallySlackHistory> {
     const fields = parseSubmissionFields(message);
     const preference = fields["Planner"];
     const assignment = fields["Target_Planner"];
+    identities.push({
+      id: message.ts!,
+      submittedAt: timestamp,
+      weekStart: key,
+      email: normalizeClientEmail(fields["Email"]),
+      preference: preference ? normalizePlanner(preference) : "Missing preference",
+    });
 
     increment(
       aggregate.preferences,
@@ -158,6 +168,7 @@ async function fetchTallyAggregate(): Promise<TallySlackHistory> {
 
   return {
     weeks: [...weeks.values()].sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
+    submissions: identities,
     latestSubmissionAt,
     verifiedAt: new Date().toISOString(),
   };

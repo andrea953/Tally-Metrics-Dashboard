@@ -19,6 +19,7 @@ export * from './plannerMetric';
 export * from './preferenceMetric';
 export * from './refreshTokenParameter';
 export * from './reportingRangeParameter';
+export * from './submissionMatching';
 export * from './tallySummary';
 export * from './tallySummaryCalendarSourceStatus';
 export * from './tallySummaryComparisons';

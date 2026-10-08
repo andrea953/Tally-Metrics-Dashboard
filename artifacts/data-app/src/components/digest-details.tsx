@@ -35,7 +35,8 @@ export function DigestDetails({
                   <th className="px-3 py-2.5 text-right font-semibold">Leads</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Complete</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Partial</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Booked</th>
+                  {data.matching && <th className="px-3 py-2.5 text-right font-semibold">Eligible</th>}
+                  <th className="px-3 py-2.5 text-right font-semibold">{data.matching ? "Matched" : "Booked"}</th>
                 </tr>
               </thead>
               <tbody>
@@ -45,12 +46,23 @@ export function DigestDetails({
                     <td className="px-3 py-2.5 text-right">{item.leads ?? "—"}</td>
                     <td className="px-3 py-2.5 text-right">{item.completed}</td>
                     <td className="px-3 py-2.5 text-right">{item.partial ?? "—"}</td>
+                    {data.matching && <td className="px-3 py-2.5 text-right">{item.matchEligible ?? "—"}</td>}
                     <td className="px-3 py-2.5 text-right">{item.booked ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {data.matching && (
+            <div className="mt-4 space-y-2 text-xs text-muted-foreground">
+              <p className="font-medium text-foreground">
+                {data.matching.matchedSubmissions ?? "Unavailable"} verified matches · {data.matching.eligibleSubmissions} eligible completed submissions · {data.matching.excludedSubmissions} excluded
+              </p>
+              <p>Appointment observation end: {data.matching.observationEnd} (exclusive). Counts are by the client’s selected preference, not the appointment’s planner.</p>
+              <p>{data.matching.detail}</p>
+              <p>{data.matching.missingIdentityEvents} consultations missing usable client identity · {data.matching.ambiguousIdentityEvents} with ambiguous client identity across the calendar observation window.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 

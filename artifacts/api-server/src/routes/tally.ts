@@ -17,6 +17,7 @@ import {
   getTallyCalendarHistory,
   type TallyCalendarHistory,
 } from "../lib/tally-calendar";
+import { matchSubmissions, type TallySubmission } from "../lib/tally-matching";
 
 const router: IRouter = Router();
 type ReportingRange = "week" | "4weeks" | "12weeks" | "all";
@@ -96,6 +97,7 @@ async function getDataset(req: Request) {
   let verifiedAt = "2026-09-14T14:11:55.005Z";
   let latestSubmissionAt = verifiedAt;
   let sourceStatus: "live" | "fallback" = "live";
+  let submissionsForMatching: TallySubmission[] = [];
 
   try {
     const history = await getTallySlackAggregate(
@@ -104,6 +106,7 @@ async function getDataset(req: Request) {
     weeks = history.weeks;
     verifiedAt = history.verifiedAt;
     latestSubmissionAt = history.latestSubmissionAt;
+    submissionsForMatching = history.submissions;
   } catch (error) {
     sourceStatus = "fallback";
     req.log.warn(
@@ -123,10 +126,12 @@ async function getDataset(req: Request) {
   const selectedWeeks = weeks.filter((week) =>
     week.weekStart < end && addDays(week.weekStart, 7) > start);
   let calendarHistory: TallyCalendarHistory | undefined;
+  const today = torontoDate(new Date().toISOString());
+  const observationEnd = addDays(today > end ? today : end, 90);
   if (sourceStatus === "live") {
     try {
       calendarHistory = await getTallyCalendarHistory(
-        end,
+        observationEnd,
         typeof req.query["refresh"] === "string" ? req.query["refresh"] : undefined,
       );
     } catch (error) {
@@ -134,6 +139,8 @@ async function getDataset(req: Request) {
     }
   }
   const calendarTotals = calendarHistory ? countCalendarBookings(calendarHistory, start, end) : null;
+  const matching = calendarHistory?.records
+    ? matchSubmissions(submissionsForMatching, calendarHistory.records, start, end) : null;
   const slack = {
     completedSubmissions: 0,
     preferences: {} as Record<string, number>,
@@ -151,7 +158,7 @@ async function getDataset(req: Request) {
   const useDigestMetrics = digestAvailable && !calendarHistory;
   const partialSubmissions = digestAvailable ? 5 : null;
   const submissions = digestAvailable ? 19 : null;
-  const calendarConversions = useDigestMetrics ? 6 : null;
+  const calendarConversions = matching ? matching.matchedSubmissions : useDigestMetrics ? 6 : null;
   const calendarBookings = calendarTotals?.bookings ?? (useDigestMetrics ? 6 : null);
   const bookingCounts: Record<string, number> = {
     Andrea: 3,
@@ -173,14 +180,15 @@ async function getDataset(req: Request) {
     Andrea: 1,
     Vikki: 1,
   };
-  const preferenceOrder = [
+  const preferenceOrder = [...new Set([
     "Missing preference",
     "No preference",
     "Shay",
     "Andrea",
     "Jennifer",
     "Vikki",
-  ];
+    ...Object.keys(slack.preferences),
+  ])];
   const plannerOrder = ["Andrea", "Jennifer", "Vikki", "Shay"];
   const periodLabel = `${dateLabel(start)}–${dateLabel(end)}, ${end.slice(0, 4)}`;
 
@@ -192,7 +200,10 @@ async function getDataset(req: Request) {
       leads: partial === null ? null : completed + partial,
       completed,
       partial,
-      booked: useDigestMetrics ? bookedByPreference[preference] ?? 0 : null,
+      matchEligible: matching ? matching.eligibleByPreference[preference] ?? 0 : null,
+      booked: matching?.byPreference
+        ? completed > 0 && !matching.eligibleByPreference[preference] ? null : matching.byPreference[preference] ?? 0
+        : useDigestMetrics ? bookedByPreference[preference] ?? 0 : null,
     };
   });
 
@@ -231,22 +242,32 @@ async function getDataset(req: Request) {
       calendarSourceStatus: calendarHistory ? "live" : "unavailable",
       calendarSourceVerifiedAt: calendarHistory?.verifiedAt ?? null,
       calendarSourceDetail: calendarHistory
-        ? `All four planner calendars synced for ${dateLabel(CALENDAR_HISTORY_START)}–${dateLabel(end)}, ${end.slice(0, 4)} (end exclusive). Only confirmed “Complimentary Consultation with …” events; shared events count once.`
+        ? `All four planner calendars synced for ${dateLabel(CALENDAR_HISTORY_START)}–${dateLabel(observationEnd)}, ${observationEnd.slice(0, 4)} (end exclusive). Only confirmed “Complimentary Consultation with …” events; shared events count once. Appointment totals still use the selected reporting window.`
         : "Live calendar sync unavailable; no partial or stale calendar totals are shown. Historical digest figures remain separately dated.",
       calendarUnattributedBookings: calendarTotals?.unattributed ?? null,
       submissions,
       completedSubmissions: slack.completedSubmissions,
       partialSubmissions,
       calendarConversions,
-      unmatchedSubmissions: useDigestMetrics ? 13 : null,
-      conversionRate: useDigestMetrics ? 31.6 : null,
+      unmatchedSubmissions: matching ? matching.withoutVerifiedMatch : useDigestMetrics ? 13 : null,
+      conversionRate: matching ? matching.conversionRate : useDigestMetrics ? 31.6 : null,
       assignedBookings: calendarBookings,
       bookingRate: useDigestMetrics ? 31.6 : null,
       pendingFollowUps: digestAvailable ? 7 : null,
       followUpsAssigned: digestAvailable ? 3 : null,
       assignmentCalendarMismatches: useDigestMetrics ? 1 : null,
+      matching: matching ? {
+        eligibleSubmissions: matching.eligibleSubmissions,
+        excludedSubmissions: matching.excludedSubmissions,
+        matchedSubmissions: matching.matchedSubmissions,
+        withoutVerifiedMatch: matching.withoutVerifiedMatch,
+        missingIdentityEvents: matching.missingIdentityEvents,
+        ambiguousIdentityEvents: matching.ambiguousIdentityEvents,
+        observationEnd,
+        detail: "Observed email-match rate, not all-lead conversion: denominator is completed submissions in this window with one valid client email appearing once in verified Slack history. Missing emails and repeated emails are excluded; partial submissions are unavailable, not zero. Numerator counts each eligible submission once when exactly one non-staff, non-organizer, non-declined client attendee has that email and the confirmed appointment starts on or after the submission. Later appointments through the observation end are included; this association does not establish when the booking was made. No verified match does not mean no booking. Ambiguous or missing attendees are not inferred.",
+      } : null,
       coverage: calendarHistory
-        ? "Completed Tally submissions and confirmed calendar consultations. Booking counts use appointment start dates. Lead-to-event conversion, partial submissions, and EA follow-up status need separate records."
+        ? "Completed Tally submissions and confirmed calendar consultations. Calendar totals use appointment start dates; email-matched submissions use the submission cohort and can include later appointments. Partial submissions and EA follow-up status need separate records."
         : digestAvailable ? "Complete across Tally and all four planner calendars" : "Completed Tally submission messages only; calendar and partial-submission coverage unavailable for this window",
       themes: digestAvailable ? [
         "Retirement and decumulation planning",
@@ -269,7 +290,9 @@ async function getDataset(req: Request) {
           submissions: weeks.filter((week) =>
             week.weekStart < bucketEnd && addDays(week.weekStart, 7) > day)
             .reduce((total, week) => total + week.completedSubmissions, 0),
-          calendarConversions: !calendarHistory && day === "2026-09-07" ? 6 : null,
+          calendarConversions: calendarHistory?.records
+            ? matchSubmissions(submissionsForMatching, calendarHistory.records, day, bucketEnd).matchedSubmissions
+            : !calendarHistory && day === "2026-09-07" ? 6 : null,
           assignedBookings: calendarHistory
             ? countCalendarBookings(calendarHistory, day, bucketEnd).bookings
             : useDigestMetrics && day === "2026-09-07" ? 6 : null,

@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { matchSubmissions, normalizeClientEmail, type TallySubmission } from "./tally-matching";
+import { parseSubmissionFields } from "./tally-slack";
+import { summarizeCalendarEvents, type SourcedCalendarEvent } from "./tally-calendar";
+
+const lead: TallySubmission = {
+  id: "submission-1", submittedAt: "2026-10-06T12:00:00Z",
+  weekStart: "2026-10-05", email: "client@example.invalid", preference: "Shay",
+};
+function appointment(changes: Partial<SourcedCalendarEvent["event"]> = {}): SourcedCalendarEvent {
+  return {
+    planner: "Andrea", calendarId: "andrea@moderncents.ca",
+    event: {
+      id: "appointment-1", iCalUID: "shared-1", status: "confirmed",
+      summary: "Complimentary Consultation with Client",
+      start: { dateTime: "2026-10-20T14:00:00Z" },
+      organizer: { email: "andrea@moderncents.ca" },
+      attendees: [
+        { email: "andrea@moderncents.ca", organizer: true },
+        { email: "CLIENT@example.invalid", responseStatus: "accepted" },
+      ],
+      ...changes,
+    },
+  };
+}
+function match(leads = [lead], events = [appointment()]) {
+  return matchSubmissions(leads, events, "2026-10-05", "2026-10-12");
+}
+
+test("parses the verified Slack Email field without retaining names", () => {
+  const fields = parseSubmissionFields({
+    blocks: [{ text: { text: "*Email*\n<mailto:Client@Example.invalid|Client@Example.invalid>" } }],
+  });
+  assert.equal(normalizeClientEmail(fields.Email), lead.email);
+  assert.equal(normalizeClientEmail(" client@example.invalid "), lead.email);
+  for (const value of ["Client <client@example.invalid>", "bad", "a@b.invalid, c@d.invalid", "andrea@moderncents.ca", ""]) {
+    assert.equal(normalizeClientEmail(value), null);
+  }
+  assert.equal(normalizeClientEmail("client+tag@example.invalid"), "client+tag@example.invalid");
+});
+
+test("matches later-week appointments once, by selected preference, not calendar planner", () => {
+  const event = appointment();
+  const copy = { ...event, planner: "Shay", calendarId: "shay@moderncents.ca" };
+  const result = match([lead, lead], [event, copy, appointment({ id: "second", iCalUID: "second" })]);
+  assert.equal(result.eligibleSubmissions, 1);
+  assert.equal(result.matchedSubmissions, 1);
+  assert.deepEqual(result.byPreference, { Shay: 1 });
+  assert.equal(result.conversionRate, 100);
+  assert.deepEqual(summarizeCalendarEvents([event, copy], "2026-10-05", "2026-10-12"), []);
+  assert.deepEqual(summarizeCalendarEvents([event, copy], "2026-10-19", "2026-10-26")[0].byPlanner, { Andrea: 1 });
+  const serialized = JSON.stringify(result);
+  for (const identity of ["client@", "shared-1", "submission-1", "appointment-1", "Client"]) {
+    assert(!serialized.includes(identity));
+  }
+});
+
+test("excludes repeated client emails across history and missing emails from the denominator", () => {
+  const prior = { ...lead, id: "prior", weekStart: "2026-09-28" };
+  const missing = { ...lead, id: "missing", email: null };
+  const unique = { ...lead, id: "unique", email: "unique@example.invalid", preference: "No preference" };
+  const result = match([lead, prior, missing, unique]);
+  assert.equal(result.eligibleSubmissions, 1);
+  assert.equal(result.excludedSubmissions, 2);
+  assert.equal(result.matchedSubmissions, 0);
+  assert.equal(result.conversionRate, 0);
+  assert.equal(match([lead, prior, missing]).conversionRate, null);
+});
+
+test("never matches organizer, staff, resource, declined client or older appointments", () => {
+  for (const event of [
+    appointment({ organizer: { email: lead.email! }, attendees: [{ email: lead.email!, organizer: true }] }),
+    appointment({ attendees: [{ email: lead.email!, resource: true }] }),
+    appointment({ attendees: [{ email: lead.email!, responseStatus: "declined" }] }),
+    appointment({ start: { dateTime: "2026-10-05T12:00:00Z" } }),
+  ]) assert.notEqual(match([lead], [event]).matchedSubmissions, 1);
+});
+
+test("ambiguous, omitted, date-only and missing attendee identities stay unavailable", () => {
+  for (const event of [
+    appointment({ attendees: [{ email: lead.email! }, { email: "other@example.invalid" }] }),
+    appointment({ attendees: undefined }),
+    appointment({ attendeesOmitted: true }),
+    appointment({ attendees: [{ email: lead.email! }, {}] }),
+    appointment({ attendees: [{ email: lead.email! }, { email: "unusable-email" }] }),
+    appointment({ start: { date: "2026-10-20" } }),
+  ]) {
+    assert.equal(match([lead], [event]).matchedSubmissions, null);
+    assert.equal(match([lead], [event]).byPreference, null);
+  }
+  const guestOnly = { ...appointment(), planner: "Shay", calendarId: "shay@moderncents.ca" };
+  assert.equal(match([lead], [guestOnly]).matchedSubmissions, null);
+});
+
+test("confirmed empty calendars establish zero observed matches, not missing coverage", () => {
+  assert.equal(match([lead], []).matchedSubmissions, 0);
+});
+
+test("cancelled owner overrides a stale guest copy, rescheduled consultations use current start", () => {
+  const cancelled = appointment({ status: "cancelled", updated: "2026-10-08T00:00:00Z" });
+  const guest = { ...appointment(), planner: "Shay", calendarId: "shay@moderncents.ca" };
+  assert.equal(match([lead], [guest, cancelled]).matchedSubmissions, 0);
+  assert.equal(summarizeCalendarEvents([guest, cancelled], "2026-10-19", "2026-10-26").length, 0);
+  const old = appointment({ updated: "2026-10-07T00:00:00Z", start: { dateTime: "2026-10-04T12:00:00Z" } });
+  const moved = appointment({ updated: "2026-10-08T00:00:00Z" });
+  assert.equal(match([lead], [old, moved, guest]).matchedSubmissions, 1);
+  assert.equal(summarizeCalendarEvents([old, moved, guest], "2026-10-19", "2026-10-26")[0].bookings, 1);
+});
+
+test("only selected submission cohorts enter the observed match rate", () => {
+  const other = { ...lead, id: "outside", weekStart: "2026-10-12", email: "outside@example.invalid" };
+  assert.equal(match([lead, other]).eligibleSubmissions, 1);
+  const before = { ...lead, id: "before", weekStart: "2026-09-28", email: "before@example.invalid" };
+  assert.equal(match([lead, before]).eligibleSubmissions, 1);
+});

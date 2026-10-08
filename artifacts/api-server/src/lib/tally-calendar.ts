@@ -1,6 +1,4 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
-import { apiCacheTable, db } from "@workspace/db";
-import { eq } from "drizzle-orm";
 import { torontoDate } from "./tally-slack";
 
 export const CALENDAR_HISTORY_START = "2026-08-01";
@@ -25,6 +23,13 @@ export type CalendarEvent = {
   recurringEventId?: string;
   originalStartTime?: { dateTime?: string; date?: string };
   updated?: string;
+  attendeesOmitted?: boolean;
+  attendees?: Array<{
+    email?: string;
+    organizer?: boolean;
+    resource?: boolean;
+    responseStatus?: string;
+  }>;
 };
 
 export type SourcedCalendarEvent = {
@@ -45,6 +50,8 @@ export type TallyCalendarHistory = {
   end: string;
   verifiedAt: string;
   days: CalendarDayBookings[];
+  /** Private server-only source snapshot; never returned by a route or persisted. */
+  records?: SourcedCalendarEvent[];
 };
 
 /** Toronto midnight as an instant, including dates on either side of DST. */
@@ -91,16 +98,13 @@ function instanceIdentity(event: CalendarEvent): string {
   return "";
 }
 
-/** Retain no client names, emails, descriptions, event IDs, or titles in the aggregate. */
-export function summarizeCalendarEvents(
-  records: SourcedCalendarEvent[],
-  start: string,
-  end: string,
-): CalendarDayBookings[] {
+export function canonicalConsultations(records: SourcedCalendarEvent[]): Array<{
+  event: CalendarEvent; planner: string | null; identitySupported: boolean;
+}> {
   const unique = new Map<string, SourcedCalendarEvent[]>();
   for (const record of records) {
     const event = record.event;
-    if (event.status !== "confirmed" ||
+    if (event.status !== "cancelled" &&
         !/^Complimentary\s+Consultation\s+with\s+\S/i.test((event.summary ?? "").trim())) continue;
     if (!event.id) throw new Error("A consultation event has no identity");
     const identity = event.iCalUID
@@ -111,7 +115,7 @@ export function summarizeCalendarEvents(
     unique.set(identity, copies);
   }
 
-  const days = new Map<string, CalendarDayBookings>();
+  const result: Array<{ event: CalendarEvent; planner: string | null; identitySupported: boolean }> = [];
   for (const copies of unique.values()) {
     const organizers = new Set(copies.flatMap(({ event }) => {
       const owner = PLANNER_CALENDARS.find((calendar) =>
@@ -125,8 +129,30 @@ export function summarizeCalendarEvents(
     const preferredCopies = planner
       ? copies.filter((copy) => copy.planner === planner) : copies;
     const authoritative = [...(preferredCopies.length ? preferredCopies : copies)]
-      .sort((a, b) => (b.event.updated ?? "").localeCompare(a.event.updated ?? ""))[0];
-    const day = eventDay(authoritative.event);
+      .sort((a, b) => (b.event.updated ?? "").localeCompare(a.event.updated ?? "") ||
+        Number(b.event.status === "cancelled") - Number(a.event.status === "cancelled"))[0];
+    if (authoritative.event.status !== "confirmed" ||
+        !/^Complimentary\s+Consultation\s+with\s+\S/i.test((authoritative.event.summary ?? "").trim())) continue;
+    const owner = authoritative.event.organizer?.email?.trim().toLowerCase();
+    // Guest copies alone cannot establish an owner's current cancellation state.
+    const knownOwner = PLANNER_CALENDARS.some(c => c.id === owner);
+    result.push({
+      event: authoritative.event, planner,
+      identitySupported: !knownOwner || copies.some(c => c.calendarId === owner),
+    });
+  }
+  return result;
+}
+
+/** Retain no client names, emails, descriptions, event IDs, or titles in the aggregate. */
+export function summarizeCalendarEvents(
+  records: SourcedCalendarEvent[],
+  start: string,
+  end: string,
+): CalendarDayBookings[] {
+  const days = new Map<string, CalendarDayBookings>();
+  for (const { event, planner } of canonicalConsultations(records)) {
+    const day = eventDay(event);
     if (day < start || day >= end) continue;
     const aggregate = days.get(day) ?? { day, bookings: 0, byPlanner: {}, unattributed: 0 };
     aggregate.bookings++;
@@ -171,9 +197,9 @@ export async function fetchCalendarHistory(
         q: "Complimentary Consultation",
         singleEvents: "true",
         orderBy: "startTime",
-        showDeleted: "false",
+        showDeleted: "true",
         maxResults: String(Math.min(250, MAX_EVENTS_PER_CALENDAR - inspected)),
-        fields: "nextPageToken,items(id,iCalUID,status,summary,start,organizer,recurringEventId,originalStartTime,updated)",
+        fields: "nextPageToken,items(id,iCalUID,status,summary,start,organizer,recurringEventId,originalStartTime,updated,attendees(email,organizer,resource,responseStatus),attendeesOmitted)",
       });
       if (pageToken) query.set("pageToken", pageToken);
       const response = await request(`/calendar/v3/calendars/${encodeURIComponent(calendar.id)}/events?${query}`);
@@ -198,35 +224,28 @@ export async function fetchCalendarHistory(
     end,
     verifiedAt: new Date().toISOString(),
     days: summarizeCalendarEvents(records.flat(), CALENDAR_HISTORY_START, end),
+    records: records.flat(),
   };
 }
 
-type CachedCalendarHistory = { refreshToken?: string; value: TallyCalendarHistory };
+type CachedCalendarHistory = { refreshToken?: string; value: TallyCalendarHistory; expiresAt: number };
+// Private identities stay only in short-lived process memory, never the database.
+let cachedHistory: CachedCalendarHistory | undefined;
 const pending = new Map<string, Promise<TallyCalendarHistory>>();
 
 export function getTallyCalendarHistory(end: string, refreshToken?: string): Promise<TallyCalendarHistory> {
-  const key = `tally-consultation-calendar:v1:${end}`;
+  const key = end;
   const running = pending.get(key);
   if (running) return running;
   const job = (async () => {
-    const [cached] = await db.select().from(apiCacheTable).where(eq(apiCacheTable.cacheKey, key));
-    if (cached && Date.now() - cached.cachedAt.getTime() < CACHE_TTL_MS) {
-      const data = cached.responseData as CachedCalendarHistory;
-      if (!refreshToken || data.refreshToken === refreshToken) return data.value;
+    if (cachedHistory && cachedHistory.value.end === end && cachedHistory.expiresAt > Date.now()) {
+      if (!refreshToken || cachedHistory.refreshToken === refreshToken) return cachedHistory.value;
     }
     const connectors = new ReplitConnectors();
     const value = await fetchCalendarHistory(
       end, (path) => connectors.proxy("google-calendar", path, { method: "GET" }),
     );
-    // Persist only daily aggregate counts, never event-level private records.
-    await db.insert(apiCacheTable).values({
-      cacheKey: key,
-      responseData: { value, refreshToken },
-      cachedAt: new Date(),
-    }).onConflictDoUpdate({
-      target: apiCacheTable.cacheKey,
-      set: { responseData: { value, refreshToken }, cachedAt: new Date() },
-    });
+    cachedHistory = { value, refreshToken, expiresAt: Date.now() + CACHE_TTL_MS };
     return value;
   })().finally(() => pending.delete(key));
   pending.set(key, job);

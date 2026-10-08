@@ -112,7 +112,8 @@ test("follows pagination even after an empty page and scopes every request", asy
     const url = new URL(path, "https://www.googleapis.com");
     assert.equal(url.searchParams.get("timeMin"), "2026-08-01T04:00:00.000Z");
     assert.equal(url.searchParams.get("timeMax"), "2026-10-12T04:00:00.000Z");
-    assert.equal(url.searchParams.get("showDeleted"), "false");
+    assert.equal(url.searchParams.get("showDeleted"), "true");
+    assert(url.searchParams.get("fields")?.includes("attendees("));
     if (path.includes("andrea%40") && !url.searchParams.has("pageToken")) {
       return Response.json({ items: [], nextPageToken: "next-page" });
     }

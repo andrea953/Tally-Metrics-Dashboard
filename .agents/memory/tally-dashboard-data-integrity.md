@@ -32,3 +32,9 @@ Use all four planner Google calendars for confirmed events named “Complimentar
 **Why:** The user explicitly chose all four planner calendars and supplied this consultation naming pattern.
 
 **How to apply:** Calendar booking totals use appointment start dates in the Toronto reporting timezone. Keep selected planner preference and target assignment distinct from the appointment's planner. A weekly calendar count is not a conversion numerator for that week's submissions: appointments may originate from older leads. Leave conversion and booked-by-preference unavailable until a verified submission-to-event match exists. Calendars do not establish EA task status.
+
+Use an observed email-match rate for verified completed-submission coverage, not an all-lead conversion claim. An email association with a later appointment does not prove when or why it was booked. Repeated submission emails and multi-client appointments require stronger source linkage; never assign them to a submission by guessing.
+
+**Why:** Slack contains completed notification records but does not establish partial-intake coverage, and some consultation events have multiple external attendees. A precise-looking percentage must not imply coverage of these missing or ambiguous records.
+
+**How to apply:** Explain the eligible denominator, exclusions, and calendar observation end alongside results. Treat “no verified match” as an observation, not a confirmed failure to book. Preserve separately dated historical digest metrics and appointment-date totals.

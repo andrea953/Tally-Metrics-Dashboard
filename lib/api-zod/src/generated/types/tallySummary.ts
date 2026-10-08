@@ -7,6 +7,7 @@
  */
 import type { HistoricalDigest } from './historicalDigest';
 import type { PreferenceMetric } from './preferenceMetric';
+import type { SubmissionMatching } from './submissionMatching';
 import type { TallySummaryCalendarSourceStatus } from './tallySummaryCalendarSourceStatus';
 import type { TallySummaryComparisons } from './tallySummaryComparisons';
 import type { TallySummarySourceStatus } from './tallySummarySourceStatus';
@@ -51,6 +52,7 @@ export interface TallySummary {
   /** @nullable */
   followUpsAssigned: number | null;
   coverage: string;
+  matching: SubmissionMatching | null;
   themes: string[];
   preferenceBreakdown: PreferenceMetric[];
   historicalDigest: HistoricalDigest | null;

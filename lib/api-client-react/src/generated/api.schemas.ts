@@ -32,6 +32,19 @@ export type TallySummaryComparisons = {
   pendingFollowUps: number;
 };
 
+export interface SubmissionMatching {
+  eligibleSubmissions: number;
+  excludedSubmissions: number;
+  /** @nullable */
+  matchedSubmissions: number | null;
+  /** @nullable */
+  withoutVerifiedMatch: number | null;
+  missingIdentityEvents: number;
+  ambiguousIdentityEvents: number;
+  observationEnd: string;
+  detail: string;
+}
+
 export interface PreferenceMetric {
   preference: string;
   /** @nullable */
@@ -41,6 +54,8 @@ export interface PreferenceMetric {
   partial: number | null;
   /** @nullable */
   booked: number | null;
+  /** @nullable */
+  matchEligible: number | null;
 }
 
 export interface HistoricalPreferenceMetric {
@@ -114,6 +129,7 @@ export interface TallySummary {
   /** @nullable */
   followUpsAssigned: number | null;
   coverage: string;
+  matching: SubmissionMatching | null;
   themes: string[];
   preferenceBreakdown: PreferenceMetric[];
   historicalDigest: HistoricalDigest | null;
