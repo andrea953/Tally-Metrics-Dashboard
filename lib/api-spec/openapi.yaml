@@ -33,6 +33,7 @@ paths:
       summary: Get the latest Tally check summary
       parameters:
         - $ref: "#/components/parameters/ReportingRange"
+        - $ref: "#/components/parameters/RefreshToken"
       responses:
         "200":
           description: Current period summary and comparison
@@ -47,6 +48,7 @@ paths:
       summary: Get weekly Tally check trends
       parameters:
         - $ref: "#/components/parameters/ReportingRange"
+        - $ref: "#/components/parameters/RefreshToken"
       responses:
         "200":
           description: Weekly submissions, conversions, and bookings
@@ -63,6 +65,7 @@ paths:
       summary: Get planner assignment and booking breakdown
       parameters:
         - $ref: "#/components/parameters/ReportingRange"
+        - $ref: "#/components/parameters/RefreshToken"
       responses:
         "200":
           description: Planner performance breakdown
@@ -97,6 +100,13 @@ components:
         type: string
         enum: [week, 4weeks, 12weeks, all]
         default: week
+    RefreshToken:
+      name: refresh
+      in: query
+      required: false
+      description: Unique value used to request a fresh source read
+      schema:
+        type: string
   schemas:
     HealthStatus:
       type: object
@@ -122,27 +132,27 @@ components:
         sourceDetail:
           type: string
         submissions:
-          type: integer
+          type: [integer, "null"]
         calendarConversions:
-          type: integer
+          type: [integer, "null"]
         conversionRate:
-          type: number
+          type: [number, "null"]
         assignedBookings:
-          type: integer
+          type: [integer, "null"]
         bookingRate:
-          type: number
+          type: [number, "null"]
         pendingFollowUps:
-          type: integer
+          type: [integer, "null"]
         completedSubmissions:
           type: integer
         partialSubmissions:
-          type: integer
+          type: [integer, "null"]
         unmatchedSubmissions:
-          type: integer
+          type: [integer, "null"]
         assignmentCalendarMismatches:
-          type: integer
+          type: [integer, "null"]
         followUpsAssigned:
-          type: integer
+          type: [integer, "null"]
         coverage:
           type: string
         themes:
@@ -191,13 +201,13 @@ components:
         preference:
           type: string
         leads:
-          type: integer
+          type: [integer, "null"]
         completed:
           type: integer
         partial:
-          type: integer
+          type: [integer, "null"]
         booked:
-          type: integer
+          type: [integer, "null"]
       required: [preference, leads, completed, partial, booked]
     TallyTrend:
       type: object
@@ -207,9 +217,9 @@ components:
         submissions:
           type: integer
         calendarConversions:
-          type: integer
+          type: [integer, "null"]
         assignedBookings:
-          type: integer
+          type: [integer, "null"]
       required: [week, submissions, calendarConversions, assignedBookings]
     PlannerMetric:
       type: object
@@ -221,11 +231,11 @@ components:
         assigned:
           type: integer
         bookings:
-          type: integer
+          type: [integer, "null"]
         conversionRate:
-          type: number
+          type: [number, "null"]
         shareOfBookings:
-          type: number
+          type: [number, "null"]
       required: [planner, preferred, assigned, bookings, conversionRate, shareOfBookings]
     FollowUp:
       type: object
