@@ -11,17 +11,13 @@ export function DigestDetails({
 }) {
   if (loading) {
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Skeleton className="h-[260px] rounded-lg" />
-        <Skeleton className="h-[260px] rounded-lg" />
-      </div>
+      <Skeleton className="h-[360px] rounded-lg" />
     );
   }
 
   if (!data) return null;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Recorded client-selected planner preference</CardTitle>
@@ -68,35 +64,19 @@ export function DigestDetails({
               <p className="font-medium text-foreground">
                 {data.matching.matchedSubmissions ?? "Unavailable"} verified matches · {data.matching.eligibleSubmissions} eligible completed submissions · {data.matching.excludedSubmissions} excluded
               </p>
-              <p>Appointment observation end: {data.matching.observationEnd} (exclusive). Counts are by the client’s selected preference, not the appointment’s planner.</p>
-              <p>{data.matching.detail}</p>
-              <p>{data.matching.missingIdentityEvents} consultations missing usable client identity · {data.matching.ambiguousIdentityEvents} with ambiguous client identity across the calendar observation window.</p>
+              <details>
+                <summary className="cursor-pointer font-medium">Matching methodology and coverage</summary>
+                <div className="mt-2 space-y-2">
+                  <p>Appointment observation end: {data.matching.observationEnd} (exclusive). Counts are by the client’s selected preference, not the appointment’s planner.</p>
+                  <p>{data.matching.detail}</p>
+                  <p>{data.matching.missingIdentityEvents} consultations missing usable client identity · {data.matching.ambiguousIdentityEvents} with ambiguous client identity across the calendar observation window.</p>
+                  <p><span className="font-semibold">Coverage:</span> {data.coverage}</p>
+                </div>
+              </details>
             </div>
           )}
+          {!data.matching && <p className="mt-3 text-xs text-muted-foreground"><span className="font-semibold">Coverage:</span> {data.coverage}</p>}
         </CardContent>
       </Card>
-
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Consultation themes</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="space-y-2 text-sm">
-            {data.themes.length === 0 && (
-              <li className="text-muted-foreground">No verified consultation-theme digest is available for this reporting window.</li>
-            )}
-            {data.themes.map((theme) => (
-              <li key={theme} className="flex gap-2">
-                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                <span>{theme}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
-            <span className="font-semibold">Coverage:</span> {data.coverage}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
   );
 }

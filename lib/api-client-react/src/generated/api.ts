@@ -21,6 +21,8 @@ import type {
   GetTallySummaryParams,
   GetTallyTrendsParams,
   HealthStatus,
+  HistoricalDigest,
+  LiveSourceError,
   PlannerMetric,
   TallySummary,
   TallyTrend
@@ -52,6 +54,84 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetTallyHistoricalDigestUrl = () => {
+
+
+
+
+  return `/api/tally/historical-digest`
+}
+
+/**
+ * A separately dated snapshot, never substituted for live reporting.
+ * @summary Get the archived September 7–14 reference
+ */
+export const getTallyHistoricalDigest = async ( options?: Parameters<typeof customFetch>[1]): Promise<HistoricalDigest> => {
+
+  return customFetch<HistoricalDigest>(getGetTallyHistoricalDigestUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTallyHistoricalDigestQueryKey = () => {
+    return [
+    `/api/tally/historical-digest`
+    ] as const;
+    }
+
+
+export const getGetTallyHistoricalDigestQueryOptions = <TData = Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTallyHistoricalDigestQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTallyHistoricalDigest>>> = ({ signal }) => getTallyHistoricalDigest({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTallyHistoricalDigestQueryResult = NonNullable<Awaited<ReturnType<typeof getTallyHistoricalDigest>>>
+export type GetTallyHistoricalDigestQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get the archived September 7–14 reference
+ */
+
+export function useGetTallyHistoricalDigest<TData = Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTallyHistoricalDigestQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getHealthCheckUrl = () => {
 
@@ -171,7 +251,7 @@ export const getGetTallySummaryQueryKey = (params?: GetTallySummaryParams,) => {
     }
 
 
-export const getGetTallySummaryQueryOptions = <TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<unknown>>(params?: GetTallySummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTallySummaryQueryOptions = <TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<LiveSourceError>>(params?: GetTallySummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -190,14 +270,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetTallySummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getTallySummary>>>
-export type GetTallySummaryQueryError = ErrorType<unknown>
+export type GetTallySummaryQueryError = ErrorType<LiveSourceError>
 
 
 /**
  * @summary Get the latest Tally check summary
  */
 
-export function useGetTallySummary<TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<unknown>>(
+export function useGetTallySummary<TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<LiveSourceError>>(
  params?: GetTallySummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -255,7 +335,7 @@ export const getGetTallyTrendsQueryKey = (params?: GetTallyTrendsParams,) => {
     }
 
 
-export const getGetTallyTrendsQueryOptions = <TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<unknown>>(params?: GetTallyTrendsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTallyTrendsQueryOptions = <TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<LiveSourceError>>(params?: GetTallyTrendsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -274,14 +354,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetTallyTrendsQueryResult = NonNullable<Awaited<ReturnType<typeof getTallyTrends>>>
-export type GetTallyTrendsQueryError = ErrorType<unknown>
+export type GetTallyTrendsQueryError = ErrorType<LiveSourceError>
 
 
 /**
  * @summary Get weekly Tally check trends
  */
 
-export function useGetTallyTrends<TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<unknown>>(
+export function useGetTallyTrends<TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<LiveSourceError>>(
  params?: GetTallyTrendsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -339,7 +419,7 @@ export const getGetTallyPlannersQueryKey = (params?: GetTallyPlannersParams,) =>
     }
 
 
-export const getGetTallyPlannersQueryOptions = <TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<unknown>>(params?: GetTallyPlannersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTallyPlannersQueryOptions = <TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<LiveSourceError>>(params?: GetTallyPlannersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -358,14 +438,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetTallyPlannersQueryResult = NonNullable<Awaited<ReturnType<typeof getTallyPlanners>>>
-export type GetTallyPlannersQueryError = ErrorType<unknown>
+export type GetTallyPlannersQueryError = ErrorType<LiveSourceError>
 
 
 /**
  * @summary Get planner assignment and booking breakdown
  */
 
-export function useGetTallyPlanners<TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<unknown>>(
+export function useGetTallyPlanners<TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<LiveSourceError>>(
  params?: GetTallyPlannersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {

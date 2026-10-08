@@ -35,7 +35,8 @@ export function HistoricalDigestCard({
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Verified historical snapshot · {data.periodLabel}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Reference only: these figures cover this historical digest, not the full selected window ({currentPeriod}). They are shown separately from that window’s totals.
+          Archived reference only: these figures cover this dated digest and are never substituted for live totals.
+          {currentPeriod && <> They are not totals for the selected window ({currentPeriod}).</>}
         </p>
       </CardHeader>
       <CardContent className="space-y-5">

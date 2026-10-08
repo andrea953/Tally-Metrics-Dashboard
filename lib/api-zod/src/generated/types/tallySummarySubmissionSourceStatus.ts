@@ -15,5 +15,4 @@ export type TallySummarySubmissionSourceStatus = typeof TallySummarySubmissionSo
 export const TallySummarySubmissionSourceStatus = {
   full: 'full',
   completed_only: 'completed_only',
-  historical: 'historical',
 } as const;

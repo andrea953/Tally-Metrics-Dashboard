@@ -8,3 +8,9 @@ After merging an API contract change, regenerate API clients and rebuild shared 
 **Why:** A merge supplied the matching API and frontend consumers, but the local shared declarations still described the older response. Frontend type checking incorrectly reported that the new matching fields did not exist.
 
 **How to apply:** Run the API-spec package's code-generation command, which also rebuilds shared libraries. Do not remove valid new response fields merely to satisfy stale generated types.
+
+After an automatic merge restart, a failed managed workflow can still have an older service process occupying its port.
+
+**Why:** A merge restart left both preview services listening while their replacement workflows failed with port-in-use errors.
+
+**How to apply:** Verify the actual listening process before repeating restarts. Stop only the confirmed obsolete service processes, then restart the existing managed workflows; do not change ports or create duplicate workflows.

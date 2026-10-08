@@ -1,15 +1,14 @@
-import { Router, type IRouter, type Request } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
 import {
   GetTallyFollowUpsResponse,
   GetTallyPlannersResponse,
   GetTallySummaryResponse,
   GetTallyTrendsResponse,
+  GetTallyHistoricalDigestResponse,
 } from "@workspace/api-zod";
 import {
-  getTallySlackAggregate,
   addDays,
   torontoDate,
-  type TallySlackAggregate,
 } from "../lib/tally-slack";
 import {
   CALENDAR_HISTORY_START,
@@ -17,8 +16,9 @@ import {
   getTallyCalendarHistory,
   type TallyCalendarHistory,
 } from "../lib/tally-calendar";
-import { matchSubmissions, type TallySubmission } from "../lib/tally-matching";
-import { countTallyRecords, getTallySourceHistory, type TallySourceHistory } from "../lib/tally-source";
+import { matchSubmissions } from "../lib/tally-matching";
+import { countTallyRecords } from "../lib/tally-source";
+import { loadLiveIntake, LiveIntakeUnavailableError } from "../lib/tally-intake";
 
 const router: IRouter = Router();
 type ReportingRange = "week" | "4weeks" | "12weeks" | "all";
@@ -59,24 +59,6 @@ const verifiedHistoricalDigest = {
   ],
 };
 
-const fallbackSlackAggregate: TallySlackAggregate = {
-  weekStart: "2026-09-07",
-  completedSubmissions: 14,
-  preferences: {
-    "Missing preference": 5,
-    "No preference": 5,
-    Shay: 2,
-    Andrea: 1,
-    Vikki: 1,
-  },
-  assignments: {
-    Unassigned: 5,
-    Jennifer: 5,
-    Andrea: 3,
-    Shay: 1,
-  },
-};
-
 function dateLabel(day: string): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC", month: "short", day: "numeric",
@@ -94,44 +76,23 @@ async function getDataset(req: Request) {
   ].includes(requestedRange)
     ? (requestedRange as ReportingRange)
     : "week";
-  let weeks = [fallbackSlackAggregate];
-  let verifiedAt = "2026-09-14T14:11:55.005Z";
-  let latestSubmissionAt = verifiedAt;
-  let sourceStatus: "live" | "fallback" = "live";
-  let submissionsForMatching: TallySubmission[] = [];
-  let tallyHistory: TallySourceHistory | undefined;
-
-  try {
-    tallyHistory = await getTallySourceHistory(
-      typeof req.query["refresh"] === "string" ? req.query["refresh"] : undefined,
-    );
-  } catch (error) {
-    req.log.warn({ err: error }, "Tally source sync failed; partial counts are unavailable");
-  }
-  try {
-    const history = tallyHistory ?? await getTallySlackAggregate(
-      typeof req.query["refresh"] === "string" ? req.query["refresh"] : undefined,
-    );
-    weeks = history.weeks;
-    verifiedAt = history.verifiedAt;
-    latestSubmissionAt = history.latestSubmissionAt;
-    submissionsForMatching = history.submissions;
-  } catch (error) {
-    sourceStatus = "fallback";
-    req.log.warn(
-      { err: error },
-      "Slack Tally retrieval failed; using verified digest snapshot",
-    );
-  }
+  const { history, tallyHistory } = await loadLiveIntake(
+    typeof req.query["refresh"] === "string" ? req.query["refresh"] : undefined,
+    undefined,
+    (source, error) => req.log.warn({ err: error }, `${source} intake source unavailable`),
+  );
+  const { weeks, verifiedAt, latestSubmissionAt } = history;
+  const submissionsForMatching = history.submissions;
+  const sourceStatus = "live" as const;
 
   const latestWeek = weeks[weeks.length - 1].weekStart;
   const weekEnd = addDays(latestWeek, 7);
   const checkedDayEnd = addDays(torontoDate(verifiedAt), 1);
-  const end = sourceStatus === "live" && checkedDayEnd < weekEnd ? checkedDayEnd : weekEnd;
+  const end = checkedDayEnd < weekEnd ? checkedDayEnd : weekEnd;
   const rangeWeeks = reportingRange === "week" ? 1 : reportingRange === "4weeks" ? 4 : 12;
-  const earliestWeek = sourceStatus === "fallback" ? weeks[0].weekStart : CALENDAR_HISTORY_START;
+  const earliestWeek = CALENDAR_HISTORY_START;
   const requestedStart = addDays(latestWeek, -(rangeWeeks - 1) * 7);
-  const start = sourceStatus === "fallback" || reportingRange === "all"
+  const start = reportingRange === "all"
     ? earliestWeek
     : requestedStart < earliestWeek ? earliestWeek : requestedStart;
   const selectedWeeks = weeks.filter((week) =>
@@ -229,23 +190,21 @@ async function getDataset(req: Request) {
   return {
     sourceStatus,
     summary: {
-      periodLabel: sourceStatus === "fallback" ? `${periodLabel} · historical fallback` : periodLabel,
+      periodLabel,
       generatedAt: new Date().toISOString(),
       sourceStatus,
       sourceVerifiedAt: verifiedAt,
       sourceDetail:
-        sourceStatus === "live"
-          ? `${tallyHistory ? "Tally API" : "Slack #tally"} checked through ${dateLabel(torontoDate(verifiedAt))}. Latest submission ${dateLabel(torontoDate(latestSubmissionAt))}. The Sep 7–14 historical digest is shown separately below.`
-          : "Slack unavailable; showing the verified Sep 7–14 digest snapshot",
-      submissionSourceStatus: tallyTotals ? "full" : sourceStatus === "live" ? "completed_only" : "historical",
+        `${tallyHistory ? "Tally API" : "Slack #tally"} checked through ${dateLabel(torontoDate(verifiedAt))}. Latest submission ${dateLabel(torontoDate(latestSubmissionAt))}.`,
+      submissionSourceStatus: tallyTotals ? "full" : "completed_only",
       submissionSourceDetail: tallyTotals
         ? `Tally form “Modern Cents Consultation Booking”: all completed and partial records since Aug 1, 2026, paginated and reconciled with source totals; deduplicated by submission ID, not people or email. Dates use submittedAt in Toronto time. Current statuses as checked ${new Date(verifiedAt).toLocaleString("en-CA", { timeZone: "America/Toronto" })}; current-day counts are through this check, not future activity.`
-        : "Full Tally coverage unavailable. Total and partial submissions are unavailable, not zero; historical digest counts are kept separately dated.",
+        : "Full Tally coverage unavailable. Completed submissions use live Slack notifications; total and partial submissions are unavailable, not zero.",
       calendarSourceStatus: calendarHistory ? "live" : "unavailable",
       calendarSourceVerifiedAt: calendarHistory?.verifiedAt ?? null,
       calendarSourceDetail: calendarHistory
         ? `All four planner calendars synced for ${dateLabel(CALENDAR_HISTORY_START)}–${dateLabel(observationEnd)}, ${observationEnd.slice(0, 4)} (end exclusive). Only confirmed “Complimentary Consultation with …” events; shared events count once. Appointment totals still use the selected reporting window.`
-        : "Live calendar sync unavailable; no partial or stale calendar totals are shown. Historical digest figures remain separately dated.",
+        : "Live calendar sync unavailable; calendar totals are unavailable, not zero. No historical figures are substituted.",
       calendarUnattributedBookings: calendarTotals?.unattributed ?? null,
       submissions,
       completedSubmissions: slack.completedSubmissions,
@@ -299,20 +258,37 @@ async function getDataset(req: Request) {
   };
 }
 
+async function liveDatasetOrUnavailable(req: Request, res: Response) {
+  try {
+    return await getDataset(req);
+  } catch (error) {
+    if (!(error instanceof LiveIntakeUnavailableError)) throw error;
+    res.status(503).json({ error: error.message });
+    return null;
+  }
+}
+
+router.get("/tally/historical-digest", (_req, res): void => {
+  res.json(GetTallyHistoricalDigestResponse.parse(verifiedHistoricalDigest));
+});
+
 router.get("/tally/summary", async (req, res): Promise<void> => {
-  const dataset = await getDataset(req);
+  const dataset = await liveDatasetOrUnavailable(req, res);
+  if (!dataset) return;
   res.json(
     GetTallySummaryResponse.parse(dataset.summary),
   );
 });
 
 router.get("/tally/trends", async (req, res): Promise<void> => {
-  const dataset = await getDataset(req);
+  const dataset = await liveDatasetOrUnavailable(req, res);
+  if (!dataset) return;
   res.json(GetTallyTrendsResponse.parse(dataset.trends));
 });
 
 router.get("/tally/planners", async (req, res): Promise<void> => {
-  const dataset = await getDataset(req);
+  const dataset = await liveDatasetOrUnavailable(req, res);
+  if (!dataset) return;
   res.json(GetTallyPlannersResponse.parse(dataset.planners));
 });
 

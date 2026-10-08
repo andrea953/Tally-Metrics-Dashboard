@@ -1,5 +1,10 @@
 import { useState, useMemo, useCallback } from "react";
-import { useGetTallySummary, useGetTallyTrends, useGetTallyPlanners, useGetTallyFollowUps } from "@workspace/api-client-react";
+import {
+  useGetTallySummary, useGetTallyTrends, useGetTallyPlanners,
+  useGetTallyFollowUps, useGetTallyHistoricalDigest,
+  getGetTallySummaryQueryKey, getGetTallyTrendsQueryKey,
+  getGetTallyPlannersQueryKey, getGetTallyHistoricalDigestQueryKey,
+} from "@workspace/api-client-react";
 import { DarkModeToggle, PdfExportButton, SplitRefreshButton } from "@/components/dashboard-controls";
 import { KpiCards } from "@/components/kpis";
 import { TrendsChart, PlannerBarChart } from "@/components/charts";
@@ -18,10 +23,12 @@ export default function Dashboard() {
   const [refreshToken, setRefreshToken] = useState<string>();
   const refreshNow = useCallback(() => setRefreshToken(String(Date.now())), []);
   const params = { range: reportingRange, ...(refreshToken ? { refresh: refreshToken } : {}) };
-  const summaryQuery = useGetTallySummary(params);
-  const trendsQuery = useGetTallyTrends(params);
-  const plannersQuery = useGetTallyPlanners(params);
+  const summaryQuery = useGetTallySummary(params, { query: { queryKey: getGetTallySummaryQueryKey(params), retry: false } });
+  const trendsQuery = useGetTallyTrends(params, { query: { queryKey: getGetTallyTrendsQueryKey(params), retry: false } });
+  const plannersQuery = useGetTallyPlanners(params, { query: { queryKey: getGetTallyPlannersQueryKey(params), retry: false } });
   const followUpsQuery = useGetTallyFollowUps();
+  const archiveQuery = useGetTallyHistoricalDigest({ query: { queryKey: getGetTallyHistoricalDigestQueryKey(), retry: false } });
+  const liveUnavailable = summaryQuery.isError || trendsQuery.isError || plannersQuery.isError;
 
   const loading = summaryQuery.isLoading || summaryQuery.isFetching ||
                   trendsQuery.isLoading || trendsQuery.isFetching ||
@@ -92,7 +99,7 @@ export default function Dashboard() {
                 ))}
               </div>
             )}
-            {summaryQuery.data && (
+            {summaryQuery.data && !liveUnavailable && (
               <div className="mt-3 flex items-center gap-2 text-[12px] text-muted-foreground">
                 <span
                   className={`h-2 w-2 rounded-full ${
@@ -104,13 +111,13 @@ export default function Dashboard() {
                 <span>{summaryQuery.data.sourceDetail}</span>
               </div>
             )}
-            {lastRefreshed && <p className="text-[12px] text-muted-foreground mt-1.5">Last refresh: {lastRefreshed}</p>}
-            {summaryQuery.data && (
+            {lastRefreshed && !liveUnavailable && <p className="text-[12px] text-muted-foreground mt-1.5">Last refresh: {lastRefreshed}</p>}
+            {summaryQuery.data && !liveUnavailable && (
               <p className="mt-2 text-[12px] text-muted-foreground">
                 {summaryQuery.data.submissionSourceDetail}
               </p>
             )}
-            {summaryQuery.data && (
+            {summaryQuery.data && !liveUnavailable && (
               <div className="mt-2 flex items-start gap-2 text-[12px] text-muted-foreground">
                 <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
                   summaryQuery.data.calendarSourceStatus === "live" ? "bg-emerald-500" : "bg-amber-500"
@@ -159,7 +166,7 @@ export default function Dashboard() {
               <option value="12weeks">Last 12 weeks</option>
               <option value="all">History since Aug 1, 2026</option>
             </select>
-            {summaryQuery.data && (
+            {summaryQuery.data && !liveUnavailable && (
               <p className="mt-1.5 text-[11px] text-muted-foreground">
                 {summaryQuery.data.periodLabel}
               </p>
@@ -178,27 +185,43 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {liveUnavailable ? (
+          <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+            <h2 className="font-semibold">Live reporting unavailable</h2>
+            <p className="mt-2 text-sm">The current source data could not be checked. No historical totals have been substituted. Your reporting-window selection is unchanged.</p>
+            <button type="button" onClick={refreshNow} className="mt-3 rounded-md border border-current px-3 py-1.5 text-sm font-medium">Retry live sources</button>
+          </div>
+        ) : (
+        <>
         <KpiCards data={summaryQuery.data} loading={loading} />
-        <DigestDetails data={summaryQuery.data} loading={loading} />
-        <HistoricalDigestCard
-          data={summaryQuery.data?.historicalDigest}
-          currentPeriod={summaryQuery.data?.periodLabel ?? ""}
-        />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <TrendsChart data={trendsData} loading={loading} isDark={isDark} />
+          <DigestDetails data={summaryQuery.data} loading={loading} />
           <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} />
         </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <TrendsChart data={trendsData} loading={loading} isDark={isDark} />
           <PlannersTable data={plannersData} loading={loading} />
+        </div>
           <FollowUpsTable
             data={followUpsData}
             loading={loading}
              reportedTotal={summaryQuery.data?.pendingFollowUps ?? null}
              reportedAssigned={summaryQuery.data?.followUpsAssigned ?? null}
           />
-        </div>
+        </>
+        )}
+
+        <details className="rounded-xl border border-border bg-card">
+          <summary className="cursor-pointer p-4 text-sm font-medium">
+            Historical reference · Sep 7–14, 2026 · not used for live metrics
+          </summary>
+          <div className="px-4 pb-4">
+            {archiveQuery.isLoading ? <p className="text-sm text-muted-foreground">Loading archived reference…</p>
+              : archiveQuery.isError ? <p className="text-sm text-muted-foreground">The archived reference is currently unavailable.</p>
+              : <HistoricalDigestCard data={archiveQuery.data} currentPeriod={liveUnavailable ? "" : summaryQuery.data?.periodLabel ?? ""} />}
+          </div>
+        </details>
 
       </div>
     </div>

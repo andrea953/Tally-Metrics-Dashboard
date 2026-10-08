@@ -5,6 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface LiveSourceError {
+  error: string;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -14,7 +18,6 @@ export type TallySummarySourceStatus = typeof TallySummarySourceStatus[keyof typ
 
 export const TallySummarySourceStatus = {
   live: 'live',
-  fallback: 'fallback',
 } as const;
 
 /**
@@ -26,7 +29,6 @@ export type TallySummarySubmissionSourceStatus = typeof TallySummarySubmissionSo
 export const TallySummarySubmissionSourceStatus = {
   full: 'full',
   completed_only: 'completed_only',
-  historical: 'historical',
 } as const;
 
 export type TallySummaryCalendarSourceStatus = typeof TallySummaryCalendarSourceStatus[keyof typeof TallySummaryCalendarSourceStatus];

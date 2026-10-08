@@ -15,6 +15,7 @@ export * from './healthStatus';
 export * from './historicalAssignmentMetric';
 export * from './historicalDigest';
 export * from './historicalPreferenceMetric';
+export * from './liveSourceError';
 export * from './plannerMetric';
 export * from './preferenceMetric';
 export * from './refreshTokenParameter';

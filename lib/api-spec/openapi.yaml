@@ -13,6 +13,19 @@ tags:
   - name: tally
     description: Automated weekly Tally check metrics
 paths:
+  /tally/historical-digest:
+    get:
+      operationId: getTallyHistoricalDigest
+      tags: [tally]
+      summary: Get the archived September 7–14 reference
+      description: A separately dated snapshot, never substituted for live reporting.
+      responses:
+        "200":
+          description: Archived reference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoricalDigest"
   /healthz:
     get:
       operationId: healthCheck
@@ -41,6 +54,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TallySummary"
+        "503":
+          description: Both live intake sources are unavailable; no historical fallback.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
   /tally/trends:
     get:
       operationId: getTallyTrends
@@ -58,6 +77,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/TallyTrend"
+        "503":
+          description: Live intake unavailable; no historical fallback.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
   /tally/planners:
     get:
       operationId: getTallyPlanners
@@ -75,6 +100,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/PlannerMetric"
+        "503":
+          description: Live intake unavailable; no historical fallback.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
   /tally/follow-ups:
     get:
       operationId: getTallyFollowUps
@@ -108,6 +139,12 @@ components:
       schema:
         type: string
   schemas:
+    LiveSourceError:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
     HealthStatus:
       type: object
       properties:
@@ -125,7 +162,7 @@ components:
           format: date-time
         sourceStatus:
           type: string
-          enum: [live, fallback]
+          enum: [live]
         sourceVerifiedAt:
           type: string
           format: date-time
@@ -133,7 +170,7 @@ components:
           type: string
         submissionSourceStatus:
           type: string
-          enum: [full, completed_only, historical]
+          enum: [full, completed_only]
           description: Full means all Tally partial and completed records reconciled for the window through sourceVerifiedAt, not future dates.
         submissionSourceDetail:
           type: string

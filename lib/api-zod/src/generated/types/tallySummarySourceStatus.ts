@@ -11,5 +11,4 @@ export type TallySummarySourceStatus = typeof TallySummarySourceStatus[keyof typ
 
 export const TallySummarySourceStatus = {
   live: 'live',
-  fallback: 'fallback',
 } as const;

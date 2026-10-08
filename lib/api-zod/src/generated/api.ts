@@ -9,6 +9,37 @@ import * as zod from 'zod';
 
 
 /**
+ * A separately dated snapshot, never substituted for live reporting.
+ * @summary Get the archived September 7–14 reference
+ */
+export const GetTallyHistoricalDigestResponse = zod.object({
+  "periodLabel": zod.string(),
+  "submissions": zod.number().int(),
+  "completedSubmissions": zod.number().int(),
+  "partialSubmissions": zod.number().int(),
+  "calendarBookings": zod.number().int(),
+  "conversionRate": zod.number(),
+  "unmatchedSubmissions": zod.number().int(),
+  "pendingFollowUps": zod.number().int(),
+  "followUpsAssigned": zod.number().int(),
+  "assignmentCalendarMismatches": zod.number().int(),
+  "preferences": zod.array(zod.object({
+  "preference": zod.string(),
+  "leads": zod.number().int(),
+  "completed": zod.number().int(),
+  "partial": zod.number().int(),
+  "booked": zod.number().int()
+})),
+  "assignments": zod.array(zod.object({
+  "planner": zod.string(),
+  "assigned": zod.number().int(),
+  "bookings": zod.number().int().nullable()
+})),
+  "themes": zod.array(zod.string())
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */
@@ -30,10 +61,10 @@ export const GetTallySummaryQueryParams = zod.object({
 export const GetTallySummaryResponse = zod.object({
   "periodLabel": zod.string(),
   "generatedAt": zod.coerce.date(),
-  "sourceStatus": zod.enum(['live', 'fallback']),
+  "sourceStatus": zod.enum(['live']),
   "sourceVerifiedAt": zod.coerce.date(),
   "sourceDetail": zod.string(),
-  "submissionSourceStatus": zod.enum(['full', 'completed_only', 'historical']).describe('Full means all Tally partial and completed records reconciled for the window through sourceVerifiedAt, not future dates.'),
+  "submissionSourceStatus": zod.enum(['full', 'completed_only']).describe('Full means all Tally partial and completed records reconciled for the window through sourceVerifiedAt, not future dates.'),
   "submissionSourceDetail": zod.string(),
   "calendarSourceStatus": zod.enum(['live', 'unavailable']),
   "calendarSourceVerifiedAt": zod.coerce.date().nullable(),
