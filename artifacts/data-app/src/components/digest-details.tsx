@@ -27,8 +27,8 @@ export function DigestDetails({
           <CardTitle className="text-base">Client-selected planner preference</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-hidden rounded-lg border border-border">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full min-w-[460px] text-sm">
               <thead className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2.5 font-semibold">Preference</th>

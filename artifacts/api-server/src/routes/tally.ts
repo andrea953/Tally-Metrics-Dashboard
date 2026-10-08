@@ -32,6 +32,7 @@ const verifiedHistoricalDigest = {
     { preference: "No preference", leads: 6, completed: 5, partial: 1, booked: 4 },
     { preference: "Shay", leads: 2, completed: 2, partial: 0, booked: 0 },
     { preference: "Andrea", leads: 1, completed: 1, partial: 0, booked: 1 },
+    { preference: "Jennifer", leads: 0, completed: 0, partial: 0, booked: 0 },
     { preference: "Vikki", leads: 1, completed: 1, partial: 0, booked: 1 },
   ],
   assignments: [

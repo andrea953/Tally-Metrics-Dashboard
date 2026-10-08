@@ -14,3 +14,9 @@ Reporting dates must follow source activity in the Toronto timezone. Never carry
 **Why:** An early dashboard version used invented sample names and trends, which looked authoritative and caused confusion about the source.
 
 **How to apply:** Label the exact reporting window and source, distinguish selected planner from Target_Planner and booking calendar, show a transparent unavailable state for omitted fields, and disclose limited history on longer ranges.
+
+Keep earlier source-verified digests accessible as separately dated historical references when recent reporting windows lack comparable data.
+
+**Why:** Changing the selected period otherwise made previously visible, verified figures disappear from the dashboard. Retaining a reference gives context without misreporting older numbers as current-period totals.
+
+**How to apply:** Show the digest's own dates prominently and explain that its counts are not totals for the selected reporting window.

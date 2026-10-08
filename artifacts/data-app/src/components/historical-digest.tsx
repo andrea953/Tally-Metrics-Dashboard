@@ -35,7 +35,7 @@ export function HistoricalDigestCard({
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Verified historical snapshot · {data.periodLabel}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Reference only: this digest is outside the selected window ({currentPeriod}) and is not included in its totals.
+          Reference only: these figures cover this historical digest, not the full selected window ({currentPeriod}). They are shown separately from that window’s totals.
         </p>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -64,8 +64,8 @@ export function HistoricalDigestCard({
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
           <div>
             <h3 className="mb-2 text-sm font-semibold">Client-selected planner preference</h3>
-            <div className="overflow-hidden rounded-lg border border-border">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <table className="w-full min-w-[460px] text-sm">
                 <thead className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2 font-semibold">Preference</th>
@@ -93,8 +93,8 @@ export function HistoricalDigestCard({
           <div className="space-y-5">
             <div>
               <h3 className="mb-2 text-sm font-semibold">Planner assignments and bookings</h3>
-              <div className="overflow-hidden rounded-lg border border-border">
-                <table className="w-full text-sm">
+              <div className="overflow-x-auto rounded-lg border border-border">
+                <table className="w-full min-w-[350px] text-sm">
                   <thead className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-semibold">Planner</th>
