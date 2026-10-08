@@ -33,6 +33,8 @@ export const GetTallySummaryResponse = zod.object({
   "sourceStatus": zod.enum(['live', 'fallback']),
   "sourceVerifiedAt": zod.coerce.date(),
   "sourceDetail": zod.string(),
+  "submissionSourceStatus": zod.enum(['full', 'completed_only', 'historical']).describe('Full means all Tally partial and completed records reconciled for the window through sourceVerifiedAt, not future dates.'),
+  "submissionSourceDetail": zod.string(),
   "calendarSourceStatus": zod.enum(['live', 'unavailable']),
   "calendarSourceVerifiedAt": zod.coerce.date().nullable(),
   "calendarSourceDetail": zod.string(),

@@ -11,6 +11,7 @@ import type { SubmissionMatching } from './submissionMatching';
 import type { TallySummaryCalendarSourceStatus } from './tallySummaryCalendarSourceStatus';
 import type { TallySummaryComparisons } from './tallySummaryComparisons';
 import type { TallySummarySourceStatus } from './tallySummarySourceStatus';
+import type { TallySummarySubmissionSourceStatus } from './tallySummarySubmissionSourceStatus';
 
 export interface TallySummary {
   periodLabel: string;
@@ -18,6 +19,9 @@ export interface TallySummary {
   sourceStatus: TallySummarySourceStatus;
   sourceVerifiedAt: Date;
   sourceDetail: string;
+  /** Full means all Tally partial and completed records reconciled for the window through sourceVerifiedAt, not future dates. */
+  submissionSourceStatus: TallySummarySubmissionSourceStatus;
+  submissionSourceDetail: string;
   calendarSourceStatus: TallySummaryCalendarSourceStatus;
   /** @nullable */
   calendarSourceVerifiedAt: Date | null;

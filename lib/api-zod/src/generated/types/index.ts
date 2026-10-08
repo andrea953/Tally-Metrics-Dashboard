@@ -24,4 +24,5 @@ export * from './tallySummary';
 export * from './tallySummaryCalendarSourceStatus';
 export * from './tallySummaryComparisons';
 export * from './tallySummarySourceStatus';
+export * from './tallySummarySubmissionSourceStatus';
 export * from './tallyTrend';

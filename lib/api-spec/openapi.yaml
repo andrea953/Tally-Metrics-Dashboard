@@ -131,6 +131,12 @@ components:
           format: date-time
         sourceDetail:
           type: string
+        submissionSourceStatus:
+          type: string
+          enum: [full, completed_only, historical]
+          description: Full means all Tally partial and completed records reconciled for the window through sourceVerifiedAt, not future dates.
+        submissionSourceDetail:
+          type: string
         calendarSourceStatus:
           type: string
           enum: [live, unavailable]
@@ -201,6 +207,8 @@ components:
         - sourceStatus
         - sourceVerifiedAt
         - sourceDetail
+        - submissionSourceStatus
+        - submissionSourceDetail
         - calendarSourceStatus
         - calendarSourceVerifiedAt
         - calendarSourceDetail

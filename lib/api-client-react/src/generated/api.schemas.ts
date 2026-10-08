@@ -17,6 +17,18 @@ export const TallySummarySourceStatus = {
   fallback: 'fallback',
 } as const;
 
+/**
+ * Full means all Tally partial and completed records reconciled for the window through sourceVerifiedAt, not future dates.
+ */
+export type TallySummarySubmissionSourceStatus = typeof TallySummarySubmissionSourceStatus[keyof typeof TallySummarySubmissionSourceStatus];
+
+
+export const TallySummarySubmissionSourceStatus = {
+  full: 'full',
+  completed_only: 'completed_only',
+  historical: 'historical',
+} as const;
+
 export type TallySummaryCalendarSourceStatus = typeof TallySummaryCalendarSourceStatus[keyof typeof TallySummaryCalendarSourceStatus];
 
 
@@ -95,6 +107,9 @@ export interface TallySummary {
   sourceStatus: TallySummarySourceStatus;
   sourceVerifiedAt: string;
   sourceDetail: string;
+  /** Full means all Tally partial and completed records reconciled for the window through sourceVerifiedAt, not future dates. */
+  submissionSourceStatus: TallySummarySubmissionSourceStatus;
+  submissionSourceDetail: string;
   calendarSourceStatus: TallySummaryCalendarSourceStatus;
   /** @nullable */
   calendarSourceVerifiedAt: string | null;

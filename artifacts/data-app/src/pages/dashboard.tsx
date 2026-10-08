@@ -106,6 +106,11 @@ export default function Dashboard() {
             )}
             {lastRefreshed && <p className="text-[12px] text-muted-foreground mt-1.5">Last refresh: {lastRefreshed}</p>}
             {summaryQuery.data && (
+              <p className="mt-2 text-[12px] text-muted-foreground">
+                {summaryQuery.data.submissionSourceDetail}
+              </p>
+            )}
+            {summaryQuery.data && (
               <div className="mt-2 flex items-start gap-2 text-[12px] text-muted-foreground">
                 <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
                   summaryQuery.data.calendarSourceStatus === "live" ? "bg-emerald-500" : "bg-amber-500"

@@ -3,7 +3,6 @@ import { normalizeClientEmail, type TallySubmission } from "./tally-matching";
 
 const TALLY_CHANNEL_ID = "C0C06GP7JSU";
 const HISTORY_START = "2026-08-01T04:00:00.000Z";
-const DIGEST_END = "2026-09-14T14:11:55.005Z";
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const SUBMISSION_TEXT = "New submission for Modern Cents Consultation Booking";
 
@@ -58,13 +57,13 @@ export function torontoDate(timestamp: string): string {
   }).format(new Date(timestamp));
 }
 
-function weekStart(timestamp: string): string {
+export function weekStart(timestamp: string): string {
   const day = torontoDate(timestamp);
   const date = new Date(`${day}T12:00:00Z`);
   return addDays(day, -((date.getUTCDay() + 6) % 7));
 }
 
-function normalizePlanner(value: string): string {
+export function normalizePlanner(value: string): string {
   const aliases: Record<string, string> = {
     "Andrea Thompson": "Andrea",
     "Jennifer Hughes": "Jennifer",
@@ -72,7 +71,7 @@ function normalizePlanner(value: string): string {
     "Vikki Brown": "Vikki",
   };
 
-  return aliases[value] ?? value;
+  return aliases[value.trim()] ?? value.trim();
 }
 
 export function parseSubmissionFields(message: SlackMessage): Record<string, string> {
@@ -135,10 +134,7 @@ async function fetchTallyAggregate(): Promise<TallySlackHistory> {
   for (const message of submissions) {
     const timestamp = new Date(Number(message.ts) * 1000).toISOString();
     if (timestamp > latestSubmissionAt) latestSubmissionAt = timestamp;
-    // The supplied digest included Monday morning through its generation time.
-    const key = timestamp >= "2026-09-07T04:00:00.000Z" && timestamp <= DIGEST_END
-      ? "2026-09-07"
-      : weekStart(timestamp);
+    const key = weekStart(timestamp);
     let aggregate = weeks.get(key);
     if (!aggregate) {
       aggregate = { weekStart: key, completedSubmissions: 0, preferences: {}, assignments: {} };

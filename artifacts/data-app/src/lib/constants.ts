@@ -15,6 +15,7 @@ export const CHART_COLOR_LIST = [
 ];
 
 export const DATA_SOURCES = [
+  "Tally API",
   "Slack #tally",
   "Google Calendar",
   "Historical Sep 7–14 digest",
