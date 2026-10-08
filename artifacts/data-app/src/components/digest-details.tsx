@@ -24,7 +24,11 @@ export function DigestDetails({
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Client-selected planner preference</CardTitle>
+          <CardTitle className="text-base">Recorded client-selected planner preference</CardTitle>
+          <p className="text-xs text-muted-foreground">
+            Recorded Tally form preferences—not planner assignments or total calendar bookings.
+            {" "}Window: {data.periodLabel}.
+          </p>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto rounded-lg border border-border">
@@ -53,6 +57,12 @@ export function DigestDetails({
               </tbody>
             </table>
           </div>
+          {(data.preferenceBreakdown.find((item) => item.preference === "Missing preference")?.completed ?? 0) > 0 && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              {data.preferenceBreakdown.find((item) => item.preference === "Missing preference")?.completed} completed forms have no recorded planner preference.
+              {" "}A zero in Complete means no selection for that planner was recorded on the completed forms available in this window—not zero clients or bookings.
+            </p>
+          )}
           {data.matching && (
             <div className="mt-4 space-y-2 text-xs text-muted-foreground">
               <p className="font-medium text-foreground">

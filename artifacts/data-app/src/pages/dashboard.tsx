@@ -152,7 +152,7 @@ export default function Dashboard() {
               <option value="week">Latest week</option>
               <option value="4weeks">Last 4 weeks</option>
               <option value="12weeks">Last 12 weeks</option>
-              <option value="all">All available history</option>
+              <option value="all">History since Aug 1, 2026</option>
             </select>
             {summaryQuery.data && (
               <p className="mt-1.5 text-[11px] text-muted-foreground">

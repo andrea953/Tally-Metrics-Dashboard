@@ -1,1 +1,2 @@
 - [Tally dashboard data integrity](tally-dashboard-data-integrity.md) — Show only source-verified metrics and names; leave omitted details explicitly unavailable.
+- [Build reconciliation](build-reconciliation.md) — Regenerate API clients and shared declarations after contract merges; stale types can falsely reject valid new fields.

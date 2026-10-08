@@ -13,7 +13,7 @@ Reporting dates must follow source activity in the Toronto timezone. Never carry
 
 **Why:** An early dashboard version used invented sample names and trends, which looked authoritative and caused confusion about the source.
 
-**How to apply:** Label the exact reporting window and source, distinguish selected planner from Target_Planner and booking calendar, show a transparent unavailable state for omitted fields, and disclose limited history on longer ranges.
+**How to apply:** Label the exact reporting window and source, distinguish recorded selected preference from Target_Planner and booking calendar, show a transparent unavailable state for omitted fields, and disclose limited history on longer ranges. Do not describe available-source history as lifetime history. A zero recorded preference does not prove zero clients or appointments, especially when other forms lack the preference field.
 
 Keep earlier source-verified digests accessible as separately dated historical references when recent reporting windows lack comparable data.
 

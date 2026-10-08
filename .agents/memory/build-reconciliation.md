@@ -1,0 +1,10 @@
+---
+name: Build reconciliation after API contract merges
+description: Regenerate API clients and shared declarations when merged schema changes leave stale frontend types.
+---
+
+After merging an API contract change, regenerate API clients and rebuild shared TypeScript declarations before checking or publishing the frontend.
+
+**Why:** A merge supplied the matching API and frontend consumers, but the local shared declarations still described the older response. Frontend type checking incorrectly reported that the new matching fields did not exist.
+
+**How to apply:** Run the API-spec package's code-generation command, which also rebuilds shared libraries. Do not remove valid new response fields merely to satisfy stale generated types.
