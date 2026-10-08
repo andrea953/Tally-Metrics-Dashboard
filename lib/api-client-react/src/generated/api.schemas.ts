@@ -35,6 +35,37 @@ export interface PreferenceMetric {
   booked: number | null;
 }
 
+export interface HistoricalPreferenceMetric {
+  preference: string;
+  leads: number;
+  completed: number;
+  partial: number;
+  booked: number;
+}
+
+export interface HistoricalAssignmentMetric {
+  planner: string;
+  assigned: number;
+  /** @nullable */
+  bookings: number | null;
+}
+
+export interface HistoricalDigest {
+  periodLabel: string;
+  submissions: number;
+  completedSubmissions: number;
+  partialSubmissions: number;
+  calendarBookings: number;
+  conversionRate: number;
+  unmatchedSubmissions: number;
+  pendingFollowUps: number;
+  followUpsAssigned: number;
+  assignmentCalendarMismatches: number;
+  preferences: HistoricalPreferenceMetric[];
+  assignments: HistoricalAssignmentMetric[];
+  themes: string[];
+}
+
 export interface TallySummary {
   periodLabel: string;
   generatedAt: string;
@@ -65,6 +96,7 @@ export interface TallySummary {
   coverage: string;
   themes: string[];
   preferenceBreakdown: PreferenceMetric[];
+  historicalDigest: HistoricalDigest | null;
   comparisons?: TallySummaryComparisons;
 }
 

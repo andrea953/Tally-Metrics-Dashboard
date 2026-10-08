@@ -5,6 +5,7 @@ import { KpiCards } from "@/components/kpis";
 import { TrendsChart, PlannerBarChart } from "@/components/charts";
 import { PlannersTable, FollowUpsTable } from "@/components/data-tables";
 import { DigestDetails } from "@/components/digest-details";
+import { HistoricalDigestCard } from "@/components/historical-digest";
 import { DATA_SOURCES } from "@/lib/constants";
 
 export default function Dashboard() {
@@ -158,6 +159,10 @@ export default function Dashboard() {
 
         <KpiCards data={summaryQuery.data} loading={loading} />
         <DigestDetails data={summaryQuery.data} loading={loading} />
+        <HistoricalDigestCard
+          data={summaryQuery.data?.historicalDigest}
+          currentPeriod={summaryQuery.data?.periodLabel ?? ""}
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <TrendsChart data={trendsData} loading={loading} isDark={isDark} />

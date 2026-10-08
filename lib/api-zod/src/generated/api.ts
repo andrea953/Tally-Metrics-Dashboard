@@ -53,6 +53,31 @@ export const GetTallySummaryResponse = zod.object({
   "partial": zod.number().int().nullable(),
   "booked": zod.number().int().nullable()
 })),
+  "historicalDigest": zod.union([zod.object({
+  "periodLabel": zod.string(),
+  "submissions": zod.number().int(),
+  "completedSubmissions": zod.number().int(),
+  "partialSubmissions": zod.number().int(),
+  "calendarBookings": zod.number().int(),
+  "conversionRate": zod.number(),
+  "unmatchedSubmissions": zod.number().int(),
+  "pendingFollowUps": zod.number().int(),
+  "followUpsAssigned": zod.number().int(),
+  "assignmentCalendarMismatches": zod.number().int(),
+  "preferences": zod.array(zod.object({
+  "preference": zod.string(),
+  "leads": zod.number().int(),
+  "completed": zod.number().int(),
+  "partial": zod.number().int(),
+  "booked": zod.number().int()
+})),
+  "assignments": zod.array(zod.object({
+  "planner": zod.string(),
+  "assigned": zod.number().int(),
+  "bookings": zod.number().int().nullable()
+})),
+  "themes": zod.array(zod.string())
+}),zod.null()]),
   "comparisons": zod.object({
   "submissions": zod.number(),
   "conversionRate": zod.number(),

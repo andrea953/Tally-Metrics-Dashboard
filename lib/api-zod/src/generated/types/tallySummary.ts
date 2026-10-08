@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { HistoricalDigest } from './historicalDigest';
 import type { PreferenceMetric } from './preferenceMetric';
 import type { TallySummaryComparisons } from './tallySummaryComparisons';
 import type { TallySummarySourceStatus } from './tallySummarySourceStatus';
@@ -39,5 +40,6 @@ export interface TallySummary {
   coverage: string;
   themes: string[];
   preferenceBreakdown: PreferenceMetric[];
+  historicalDigest: HistoricalDigest | null;
   comparisons?: TallySummaryComparisons;
 }

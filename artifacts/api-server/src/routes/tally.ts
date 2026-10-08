@@ -16,6 +16,39 @@ const router: IRouter = Router();
 type ReportingRange = "week" | "4weeks" | "12weeks" | "all";
 
 const followUps: unknown[] = [];
+const verifiedHistoricalDigest = {
+  periodLabel: "Sep 7–14, 2026",
+  submissions: 19,
+  completedSubmissions: 14,
+  partialSubmissions: 5,
+  calendarBookings: 6,
+  conversionRate: 31.6,
+  unmatchedSubmissions: 13,
+  pendingFollowUps: 7,
+  followUpsAssigned: 3,
+  assignmentCalendarMismatches: 1,
+  preferences: [
+    { preference: "Missing preference", leads: 9, completed: 5, partial: 4, booked: 0 },
+    { preference: "No preference", leads: 6, completed: 5, partial: 1, booked: 4 },
+    { preference: "Shay", leads: 2, completed: 2, partial: 0, booked: 0 },
+    { preference: "Andrea", leads: 1, completed: 1, partial: 0, booked: 1 },
+    { preference: "Vikki", leads: 1, completed: 1, partial: 0, booked: 1 },
+  ],
+  assignments: [
+    { planner: "Andrea", assigned: 3, bookings: 3 },
+    { planner: "Jennifer", assigned: 6, bookings: 2 },
+    { planner: "Vikki", assigned: 0, bookings: 1 },
+    { planner: "Shay", assigned: 1, bookings: 0 },
+    { planner: "Unassigned", assigned: 9, bookings: null },
+  ],
+  themes: [
+    "Retirement and decumulation planning",
+    "Tax efficiency and registered accounts",
+    "Cross-border and foreign assets or tax",
+    "DIY investing and portfolio guidance",
+    "Estate planning",
+  ],
+};
 
 const fallbackSlackAggregate: TallySlackAggregate = {
   weekStart: "2026-09-07",
@@ -168,7 +201,7 @@ async function getDataset(req: Request) {
       sourceVerifiedAt: verifiedAt,
       sourceDetail:
         sourceStatus === "live"
-          ? `Slack #tally checked for new submissions through ${dateLabel(torontoDate(latestSubmissionAt))}. ${digestAvailable ? "Matching verified digest available." : "No matching digest for this window; partial, booking, conversion and follow-up metrics are unavailable."}`
+          ? `Slack #tally checked for new submissions through ${dateLabel(torontoDate(latestSubmissionAt))}. ${digestAvailable ? "Matching verified digest available." : "No matching digest for this window; the Sep 7–14 historical digest is shown separately below."}`
           : "Slack unavailable; showing the verified Sep 7–14 digest snapshot",
       submissions,
       completedSubmissions: slack.completedSubmissions,
@@ -190,6 +223,7 @@ async function getDataset(req: Request) {
         "Estate planning",
       ] : [],
       preferenceBreakdown,
+      historicalDigest: digestAvailable ? null : verifiedHistoricalDigest,
     },
     trends: (() => {
       const result = [];

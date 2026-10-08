@@ -163,6 +163,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PreferenceMetric"
+        historicalDigest:
+          oneOf:
+            - $ref: "#/components/schemas/HistoricalDigest"
+            - type: "null"
         comparisons:
           type: object
           properties:
@@ -195,6 +199,7 @@ components:
         - coverage
         - themes
         - preferenceBreakdown
+        - historicalDigest
     PreferenceMetric:
       type: object
       properties:
@@ -209,6 +214,79 @@ components:
         booked:
           type: [integer, "null"]
       required: [preference, leads, completed, partial, booked]
+    HistoricalDigest:
+      type: object
+      properties:
+        periodLabel:
+          type: string
+        submissions:
+          type: integer
+        completedSubmissions:
+          type: integer
+        partialSubmissions:
+          type: integer
+        calendarBookings:
+          type: integer
+        conversionRate:
+          type: number
+        unmatchedSubmissions:
+          type: integer
+        pendingFollowUps:
+          type: integer
+        followUpsAssigned:
+          type: integer
+        assignmentCalendarMismatches:
+          type: integer
+        preferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoricalPreferenceMetric"
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoricalAssignmentMetric"
+        themes:
+          type: array
+          items:
+            type: string
+      required:
+        - periodLabel
+        - submissions
+        - completedSubmissions
+        - partialSubmissions
+        - calendarBookings
+        - conversionRate
+        - unmatchedSubmissions
+        - pendingFollowUps
+        - followUpsAssigned
+        - assignmentCalendarMismatches
+        - preferences
+        - assignments
+        - themes
+    HistoricalPreferenceMetric:
+      type: object
+      properties:
+        preference:
+          type: string
+        leads:
+          type: integer
+        completed:
+          type: integer
+        partial:
+          type: integer
+        booked:
+          type: integer
+      required: [preference, leads, completed, partial, booked]
+    HistoricalAssignmentMetric:
+      type: object
+      properties:
+        planner:
+          type: string
+        assigned:
+          type: integer
+        bookings:
+          type: [integer, "null"]
+      required: [planner, assigned, bookings]
     TallyTrend:
       type: object
       properties:
