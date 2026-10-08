@@ -20,3 +20,9 @@ Keep earlier source-verified digests accessible as separately dated historical r
 **Why:** Changing the selected period otherwise made previously visible, verified figures disappear from the dashboard. Retaining a reference gives context without misreporting older numbers as current-period totals.
 
 **How to apply:** Show the digest's own dates prominently and explain that its counts are not totals for the selected reporting window.
+
+Planner bookings and EA follow-ups are tracked in Superadvisor.
+
+**Why:** The user identified Superadvisor as the system for both records.
+
+**How to apply:** Use verified Superadvisor records for those metrics. Slack intake notifications cannot establish booking or follow-up status on their own.
