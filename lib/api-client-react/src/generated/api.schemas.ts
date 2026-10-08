@@ -17,6 +17,14 @@ export const TallySummarySourceStatus = {
   fallback: 'fallback',
 } as const;
 
+export type TallySummaryCalendarSourceStatus = typeof TallySummaryCalendarSourceStatus[keyof typeof TallySummaryCalendarSourceStatus];
+
+
+export const TallySummaryCalendarSourceStatus = {
+  live: 'live',
+  unavailable: 'unavailable',
+} as const;
+
 export type TallySummaryComparisons = {
   submissions: number;
   conversionRate: number;
@@ -72,13 +80,25 @@ export interface TallySummary {
   sourceStatus: TallySummarySourceStatus;
   sourceVerifiedAt: string;
   sourceDetail: string;
+  calendarSourceStatus: TallySummaryCalendarSourceStatus;
+  /** @nullable */
+  calendarSourceVerifiedAt: string | null;
+  calendarSourceDetail: string;
+  /** @nullable */
+  calendarUnattributedBookings: number | null;
   /** @nullable */
   submissions: number | null;
-  /** @nullable */
+  /**
+     * Submissions matched to bookings; unavailable without a verified lead-to-event match.
+     * @nullable
+     */
   calendarConversions: number | null;
   /** @nullable */
   conversionRate: number | null;
-  /** @nullable */
+  /**
+     * Confirmed consultation appointments starting within the selected window, deduplicated across planner calendars.
+     * @nullable
+     */
   assignedBookings: number | null;
   /** @nullable */
   bookingRate: number | null;

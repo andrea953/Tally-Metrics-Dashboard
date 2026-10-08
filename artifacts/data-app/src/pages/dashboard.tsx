@@ -105,6 +105,22 @@ export default function Dashboard() {
               </div>
             )}
             {lastRefreshed && <p className="text-[12px] text-muted-foreground mt-1.5">Last refresh: {lastRefreshed}</p>}
+            {summaryQuery.data && (
+              <div className="mt-2 flex items-start gap-2 text-[12px] text-muted-foreground">
+                <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+                  summaryQuery.data.calendarSourceStatus === "live" ? "bg-emerald-500" : "bg-amber-500"
+                }`} />
+                <span>
+                  {summaryQuery.data.calendarSourceDetail}
+                  {summaryQuery.data.calendarSourceVerifiedAt && (
+                    <> Checked {new Date(summaryQuery.data.calendarSourceVerifiedAt).toLocaleString("en-US", {
+                      timeZone: "America/Toronto", month: "short", day: "numeric",
+                      hour: "numeric", minute: "2-digit",
+                    })} Toronto time.</>
+                  )}
+                </span>
+              </div>
+            )}
           </div>
           
           <div className="flex flex-col items-end gap-3 pt-2">

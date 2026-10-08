@@ -20,6 +20,7 @@ export * from './preferenceMetric';
 export * from './refreshTokenParameter';
 export * from './reportingRangeParameter';
 export * from './tallySummary';
+export * from './tallySummaryCalendarSourceStatus';
 export * from './tallySummaryComparisons';
 export * from './tallySummarySourceStatus';
 export * from './tallyTrend';

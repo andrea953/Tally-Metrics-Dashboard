@@ -61,8 +61,8 @@ export function TrendsChart({ data, loading, isDark }: { data: TallyTrend[]; loa
               <Tooltip content={<CustomTooltip />} isAnimationActive={false} cursor={{ stroke: tickColor, strokeDasharray: '3 3' }} />
               <Legend content={<CustomLegend />} />
               <Bar dataKey="submissions" name="Completed submissions" fill={CHART_COLORS.blue} isAnimationActive={false} radius={[3, 3, 0, 0]} />
-              {data.some((week) => week.calendarConversions !== null) && (
-                <Bar dataKey="calendarConversions" name="Verified calendar bookings" fill={CHART_COLORS.purple} isAnimationActive={false} radius={[3, 3, 0, 0]} />
+              {data.some((week) => week.assignedBookings !== null) && (
+                <Bar dataKey="assignedBookings" name="Consultation bookings" fill={CHART_COLORS.purple} isAnimationActive={false} radius={[3, 3, 0, 0]} />
               )}
             </BarChart>
           </ResponsiveContainer>

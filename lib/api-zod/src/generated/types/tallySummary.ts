@@ -7,6 +7,7 @@
  */
 import type { HistoricalDigest } from './historicalDigest';
 import type { PreferenceMetric } from './preferenceMetric';
+import type { TallySummaryCalendarSourceStatus } from './tallySummaryCalendarSourceStatus';
 import type { TallySummaryComparisons } from './tallySummaryComparisons';
 import type { TallySummarySourceStatus } from './tallySummarySourceStatus';
 
@@ -16,13 +17,25 @@ export interface TallySummary {
   sourceStatus: TallySummarySourceStatus;
   sourceVerifiedAt: Date;
   sourceDetail: string;
+  calendarSourceStatus: TallySummaryCalendarSourceStatus;
+  /** @nullable */
+  calendarSourceVerifiedAt: Date | null;
+  calendarSourceDetail: string;
+  /** @nullable */
+  calendarUnattributedBookings: number | null;
   /** @nullable */
   submissions: number | null;
-  /** @nullable */
+  /**
+     * Submissions matched to bookings; unavailable without a verified lead-to-event match.
+     * @nullable
+     */
   calendarConversions: number | null;
   /** @nullable */
   conversionRate: number | null;
-  /** @nullable */
+  /**
+     * Confirmed consultation appointments starting within the selected window, deduplicated across planner calendars.
+     * @nullable
+     */
   assignedBookings: number | null;
   /** @nullable */
   bookingRate: number | null;

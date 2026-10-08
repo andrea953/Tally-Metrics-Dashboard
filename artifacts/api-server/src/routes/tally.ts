@@ -11,6 +11,12 @@ import {
   torontoDate,
   type TallySlackAggregate,
 } from "../lib/tally-slack";
+import {
+  CALENDAR_HISTORY_START,
+  countCalendarBookings,
+  getTallyCalendarHistory,
+  type TallyCalendarHistory,
+} from "../lib/tally-calendar";
 
 const router: IRouter = Router();
 type ReportingRange = "week" | "4weeks" | "12weeks" | "all";
@@ -107,13 +113,27 @@ async function getDataset(req: Request) {
   }
 
   const latestWeek = weeks[weeks.length - 1].weekStart;
+  const end = addDays(latestWeek, 7);
   const rangeWeeks = reportingRange === "week" ? 1 : reportingRange === "4weeks" ? 4 : 12;
-  const earliestWeek = weeks[0].weekStart;
+  const earliestWeek = sourceStatus === "fallback" ? weeks[0].weekStart : CALENDAR_HISTORY_START;
   const requestedStart = addDays(latestWeek, -(rangeWeeks - 1) * 7);
   const start = sourceStatus === "fallback" || reportingRange === "all"
     ? earliestWeek
     : requestedStart < earliestWeek ? earliestWeek : requestedStart;
-  const selectedWeeks = weeks.filter((week) => week.weekStart >= start);
+  const selectedWeeks = weeks.filter((week) =>
+    week.weekStart < end && addDays(week.weekStart, 7) > start);
+  let calendarHistory: TallyCalendarHistory | undefined;
+  if (sourceStatus === "live") {
+    try {
+      calendarHistory = await getTallyCalendarHistory(
+        end,
+        typeof req.query["refresh"] === "string" ? req.query["refresh"] : undefined,
+      );
+    } catch (error) {
+      req.log.warn({ err: error }, "Google Calendar consultation sync failed; no partial totals shown");
+    }
+  }
+  const calendarTotals = calendarHistory ? countCalendarBookings(calendarHistory, start, end) : null;
   const slack = {
     completedSubmissions: 0,
     preferences: {} as Record<string, number>,
@@ -128,9 +148,11 @@ async function getDataset(req: Request) {
     }
   }
   const digestAvailable = start === "2026-09-07" && latestWeek === start;
+  const useDigestMetrics = digestAvailable && !calendarHistory;
   const partialSubmissions = digestAvailable ? 5 : null;
   const submissions = digestAvailable ? 19 : null;
-  const calendarConversions = digestAvailable ? 6 : null;
+  const calendarConversions = useDigestMetrics ? 6 : null;
+  const calendarBookings = calendarTotals?.bookings ?? (useDigestMetrics ? 6 : null);
   const bookingCounts: Record<string, number> = {
     Andrea: 3,
     Jennifer: 2,
@@ -160,7 +182,6 @@ async function getDataset(req: Request) {
     "Vikki",
   ];
   const plannerOrder = ["Andrea", "Jennifer", "Vikki", "Shay"];
-  const end = addDays(latestWeek, 7);
   const periodLabel = `${dateLabel(start)}–${dateLabel(end)}, ${end.slice(0, 4)}`;
 
   const preferenceBreakdown = preferenceOrder.map((preference) => {
@@ -171,7 +192,7 @@ async function getDataset(req: Request) {
       leads: partial === null ? null : completed + partial,
       completed,
       partial,
-      booked: digestAvailable ? bookedByPreference[preference] ?? 0 : null,
+      booked: useDigestMetrics ? bookedByPreference[preference] ?? 0 : null,
     };
   });
 
@@ -180,7 +201,9 @@ async function getDataset(req: Request) {
     const assigned =
       (slack.assignments[planner] ?? 0) +
       (digestAvailable ? partialAssignmentCounts[planner] ?? 0 : 0);
-    const bookings = digestAvailable ? bookingCounts[planner] ?? 0 : null;
+    const bookings = calendarTotals
+      ? calendarTotals.byPlanner[planner] ?? 0
+      : useDigestMetrics ? bookingCounts[planner] ?? 0 : null;
 
     return {
       planner,
@@ -188,8 +211,9 @@ async function getDataset(req: Request) {
       assigned,
       bookings,
       conversionRate:
-        bookings === null ? null : assigned > 0 ? Number(((bookings / assigned) * 100).toFixed(1)) : 0,
-      shareOfBookings: bookings === null ? null : Number(((bookings / 6) * 100).toFixed(1)),
+        calendarTotals || bookings === null ? null : assigned > 0 ? Number(((bookings / assigned) * 100).toFixed(1)) : 0,
+      shareOfBookings: bookings === null || calendarBookings === null ? null
+        : calendarBookings > 0 ? Number(((bookings / calendarBookings) * 100).toFixed(1)) : 0,
     };
   });
 
@@ -204,18 +228,26 @@ async function getDataset(req: Request) {
         sourceStatus === "live"
           ? `Slack #tally checked for new submissions through ${dateLabel(torontoDate(latestSubmissionAt))}. ${digestAvailable ? "Matching verified digest available." : "No matching digest for this window; the Sep 7–14 historical digest is shown separately below."}`
           : "Slack unavailable; showing the verified Sep 7–14 digest snapshot",
+      calendarSourceStatus: calendarHistory ? "live" : "unavailable",
+      calendarSourceVerifiedAt: calendarHistory?.verifiedAt ?? null,
+      calendarSourceDetail: calendarHistory
+        ? `All four planner calendars synced for ${dateLabel(CALENDAR_HISTORY_START)}–${dateLabel(end)}, ${end.slice(0, 4)} (end exclusive). Only confirmed “Complimentary Consultation with …” events; shared events count once.`
+        : "Live calendar sync unavailable; no partial or stale calendar totals are shown. Historical digest figures remain separately dated.",
+      calendarUnattributedBookings: calendarTotals?.unattributed ?? null,
       submissions,
       completedSubmissions: slack.completedSubmissions,
       partialSubmissions,
       calendarConversions,
-      unmatchedSubmissions: digestAvailable ? 13 : null,
-      conversionRate: digestAvailable ? 31.6 : null,
-      assignedBookings: calendarConversions,
-      bookingRate: digestAvailable ? 31.6 : null,
+      unmatchedSubmissions: useDigestMetrics ? 13 : null,
+      conversionRate: useDigestMetrics ? 31.6 : null,
+      assignedBookings: calendarBookings,
+      bookingRate: useDigestMetrics ? 31.6 : null,
       pendingFollowUps: digestAvailable ? 7 : null,
       followUpsAssigned: digestAvailable ? 3 : null,
-      assignmentCalendarMismatches: digestAvailable ? 1 : null,
-      coverage: digestAvailable ? "Complete across Tally and all four planner calendars" : "Completed Tally submission messages only; calendar and partial-submission coverage unavailable for this window",
+      assignmentCalendarMismatches: useDigestMetrics ? 1 : null,
+      coverage: calendarHistory
+        ? "Completed Tally submissions and confirmed calendar consultations. Booking counts use appointment start dates. Lead-to-event conversion, partial submissions, and EA follow-up status need separate records."
+        : digestAvailable ? "Complete across Tally and all four planner calendars" : "Completed Tally submission messages only; calendar and partial-submission coverage unavailable for this window",
       themes: digestAvailable ? [
         "Retirement and decumulation planning",
         "Tax efficiency and registered accounts",
@@ -224,17 +256,25 @@ async function getDataset(req: Request) {
         "Estate planning",
       ] : [],
       preferenceBreakdown,
-      historicalDigest: digestAvailable ? null : verifiedHistoricalDigest,
+      historicalDigest: useDigestMetrics ? null : verifiedHistoricalDigest,
     },
     trends: (() => {
       const result = [];
-      for (let day = start; day <= latestWeek; day = addDays(day, 7)) {
+      for (let day = start; day < end;) {
+        const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+        const nextMonday = addDays(day, ((8 - weekday) % 7) || 7);
+        const bucketEnd = nextMonday < end ? nextMonday : end;
         result.push({
-          week: `${dateLabel(day)}–${dateLabel(addDays(day, 7))}`,
-          submissions: weeks.find((week) => week.weekStart === day)?.completedSubmissions ?? 0,
-          calendarConversions: day === "2026-09-07" ? 6 : null,
-          assignedBookings: day === "2026-09-07" ? 6 : null,
+          week: `${dateLabel(day)}–${dateLabel(bucketEnd)}`,
+          submissions: weeks.filter((week) =>
+            week.weekStart < bucketEnd && addDays(week.weekStart, 7) > day)
+            .reduce((total, week) => total + week.completedSubmissions, 0),
+          calendarConversions: !calendarHistory && day === "2026-09-07" ? 6 : null,
+          assignedBookings: calendarHistory
+            ? countCalendarBookings(calendarHistory, day, bucketEnd).bookings
+            : useDigestMetrics && day === "2026-09-07" ? 6 : null,
         });
+        day = bucketEnd;
       }
       return result;
     })(),

@@ -131,14 +131,26 @@ components:
           format: date-time
         sourceDetail:
           type: string
+        calendarSourceStatus:
+          type: string
+          enum: [live, unavailable]
+        calendarSourceVerifiedAt:
+          type: [string, "null"]
+          format: date-time
+        calendarSourceDetail:
+          type: string
+        calendarUnattributedBookings:
+          type: [integer, "null"]
         submissions:
           type: [integer, "null"]
         calendarConversions:
           type: [integer, "null"]
+          description: Submissions matched to bookings; unavailable without a verified lead-to-event match.
         conversionRate:
           type: [number, "null"]
         assignedBookings:
           type: [integer, "null"]
+          description: Confirmed consultation appointments starting within the selected window, deduplicated across planner calendars.
         bookingRate:
           type: [number, "null"]
         pendingFollowUps:
@@ -185,6 +197,10 @@ components:
         - sourceStatus
         - sourceVerifiedAt
         - sourceDetail
+        - calendarSourceStatus
+        - calendarSourceVerifiedAt
+        - calendarSourceDetail
+        - calendarUnattributedBookings
         - submissions
         - calendarConversions
         - conversionRate

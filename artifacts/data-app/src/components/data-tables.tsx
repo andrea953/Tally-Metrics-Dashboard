@@ -13,7 +13,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatPercent, formatDate } from "@/lib/utils";
 
-function BaseTable<T>({ data, columns, loading, title }: { data: T[]; columns: ColumnDef<T, any>[]; loading: boolean; title: string }) {
+function BaseTable<T>({ data, columns, loading, title, description }: { data: T[]; columns: ColumnDef<T, any>[]; loading: boolean; title: string; description?: string }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const table = useReactTable({
     data,
@@ -30,6 +30,7 @@ function BaseTable<T>({ data, columns, loading, title }: { data: T[]; columns: C
     <Card className="flex flex-col border border-border shadow-sm">
       <CardHeader className="px-5 pt-5 pb-3">
         <CardTitle className="text-base">{title}</CardTitle>
+        {description && <p className="text-xs text-muted-foreground">{description}</p>}
       </CardHeader>
       <CardContent className="flex-1 px-5 pb-5">
         {loading ? (
@@ -113,7 +114,7 @@ export function PlannersTable({ data, loading }: { data: PlannerMetric[]; loadin
     { accessorKey: "bookings", header: "Calendar", cell: ({ row }) => row.original.bookings ?? "—" },
     { accessorKey: "shareOfBookings", header: "Booking share", cell: ({ row }) => row.original.shareOfBookings === null ? "—" : formatPercent(row.original.shareOfBookings) },
   ];
-  return <BaseTable data={data} columns={columns} loading={loading} title="Planner reconciliation" />;
+  return <BaseTable data={data} columns={columns} loading={loading} title="Planner intake & consultation bookings" description="Selected and assigned reflect Tally intake; calendar counts reflect consultations starting in the selected window. These are not necessarily the same leads." />;
 }
 
 export function FollowUpsTable({ data, loading, reportedTotal, reportedAssigned }: { data: FollowUp[]; loading: boolean; reportedTotal: number | null; reportedAssigned: number | null }) {
@@ -146,7 +147,7 @@ export function FollowUpsTable({ data, loading, reportedTotal, reportedAssigned 
           </p>
           <p className="mt-5 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
             {reportedTotal === null
-              ? "Tally submission messages do not confirm bookings or EA follow-up status. A matching weekly digest is needed."
+              ? "Neither Tally intake nor calendar appointments establish EA follow-up status. Verified Superadvisor task records or a matching digest are needed."
               : "The Slack digest does not include lead-level names or due dates, so none are invented here."}
           </p>
         </CardContent>

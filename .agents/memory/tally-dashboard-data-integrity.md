@@ -25,4 +25,10 @@ Planner bookings and EA follow-ups are tracked in Superadvisor.
 
 **Why:** The user identified Superadvisor as the system for both records.
 
-**How to apply:** Use verified Superadvisor records for those metrics. Slack intake notifications cannot establish booking or follow-up status on their own.
+**How to apply:** Use verified Superadvisor records for EA follow-up status and lead-level booking outcomes. Slack intake notifications cannot establish either on their own. Calendar appointment totals are a separate authorized source, as described below.
+
+Use all four planner Google calendars for confirmed events named “Complimentary Consultation with ______”. Exclude unrelated meetings and cancelled events, and count shared calendar copies only once.
+
+**Why:** The user explicitly chose all four planner calendars and supplied this consultation naming pattern.
+
+**How to apply:** Calendar booking totals use appointment start dates in the Toronto reporting timezone. Keep selected planner preference and target assignment distinct from the appointment's planner. A weekly calendar count is not a conversion numerator for that week's submissions: appointments may originate from older leads. Leave conversion and booked-by-preference unavailable until a verified submission-to-event match exists. Calendars do not establish EA task status.
