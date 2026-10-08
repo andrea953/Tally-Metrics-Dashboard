@@ -5,7 +5,7 @@ import { TallySummary } from "@workspace/api-client-react";
 import { formatPercent } from "@/lib/utils";
 
 export function KpiCards({ data, loading }: { data?: TallySummary; loading: boolean }) {
-  const renderCard = (title: string, value: string | number, detail: string, isPercent = false) => (
+  const renderCard = (title: string, value: string | number | null, detail: string, isPercent = false) => (
     <Card>
       <CardContent className="p-6">
         {loading ? (
@@ -18,7 +18,7 @@ export function KpiCards({ data, loading }: { data?: TallySummary; loading: bool
           <>
             <p className="text-sm text-muted-foreground font-medium">{title}</p>
             <p className="text-3xl font-bold mt-1.5" style={{ color: CHART_COLORS.blue }}>
-              {isPercent ? formatPercent(Number(value)) : value}
+              {value === null ? "—" : isPercent ? formatPercent(Number(value)) : value}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
           </>
@@ -34,10 +34,10 @@ export function KpiCards({ data, loading }: { data?: TallySummary; loading: bool
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-      {renderCard("Total Submissions", data?.submissions ?? 0, `${data?.completedSubmissions ?? 0} completed · ${data?.partialSubmissions ?? 0} partial`)}
-      {renderCard("Calendar Conversion", data?.conversionRate ?? 0, `${data?.unmatchedSubmissions ?? 0} not matched`, true)}
-      {renderCard("Calendar Bookings", data?.assignedBookings ?? 0, `${data?.assignmentCalendarMismatches ?? 0} assignment/calendar mismatch`)}
-      {renderCard("EA Follow-ups", data?.pendingFollowUps ?? 0, `${data?.followUpsAssigned ?? 0} with Target_Planner assigned`)}
+      {renderCard(data?.submissions == null ? "Completed Submissions" : "Total Submissions", data?.submissions ?? data?.completedSubmissions ?? 0, data?.partialSubmissions == null ? "Slack submission messages · partial count unavailable" : `${data.completedSubmissions} completed · ${data.partialSubmissions} partial`)}
+      {renderCard("Calendar Conversion", data?.conversionRate ?? null, data?.unmatchedSubmissions == null ? "No verified digest for this reporting window" : `${data.unmatchedSubmissions} not matched`, true)}
+      {renderCard("Calendar Bookings", data?.assignedBookings ?? null, data?.assignmentCalendarMismatches == null ? "No verified calendar metrics for this window" : `${data.assignmentCalendarMismatches} assignment/calendar mismatch`)}
+      {renderCard("EA Follow-ups", data?.pendingFollowUps ?? null, data?.followUpsAssigned == null ? "No verified follow-up count for this window" : `${data.followUpsAssigned} with Target_Planner assigned`)}
     </div>
   );
 }

@@ -110,13 +110,13 @@ export function PlannersTable({ data, loading }: { data: PlannerMetric[]; loadin
     { accessorKey: "planner", header: "Planner", cell: ({ row }) => <span className="font-medium">{row.original.planner}</span> },
     { accessorKey: "preferred", header: "Selected" },
     { accessorKey: "assigned", header: "Target assigned" },
-    { accessorKey: "bookings", header: "Calendar" },
-    { accessorKey: "shareOfBookings", header: "Booking share", cell: ({ row }) => formatPercent(row.original.shareOfBookings) },
+    { accessorKey: "bookings", header: "Calendar", cell: ({ row }) => row.original.bookings ?? "—" },
+    { accessorKey: "shareOfBookings", header: "Booking share", cell: ({ row }) => row.original.shareOfBookings === null ? "—" : formatPercent(row.original.shareOfBookings) },
   ];
   return <BaseTable data={data} columns={columns} loading={loading} title="Planner reconciliation" />;
 }
 
-export function FollowUpsTable({ data, loading, reportedTotal, reportedAssigned }: { data: FollowUp[]; loading: boolean; reportedTotal: number; reportedAssigned: number }) {
+export function FollowUpsTable({ data, loading, reportedTotal, reportedAssigned }: { data: FollowUp[]; loading: boolean; reportedTotal: number | null; reportedAssigned: number | null }) {
   const columns: ColumnDef<FollowUp>[] = [
     { accessorKey: "client", header: "Client", cell: ({ row }) => <span className="font-medium">{row.original.client}</span> },
     { accessorKey: "planner", header: "Planner" },
@@ -138,12 +138,16 @@ export function FollowUpsTable({ data, loading, reportedTotal, reportedAssigned 
           <CardTitle className="text-base">EA Follow-Up List</CardTitle>
         </CardHeader>
         <CardContent className="px-5 pb-5">
-          <p className="text-3xl font-bold text-primary">{reportedTotal}</p>
+          <p className="text-3xl font-bold text-primary">{reportedTotal ?? "—"}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Unique unbooked leads, including {reportedAssigned} with Target_Planner assigned.
+            {reportedTotal === null
+              ? "Follow-up counts are unavailable for this reporting window."
+              : `Unique unbooked leads, including ${reportedAssigned} with Target_Planner assigned.`}
           </p>
           <p className="mt-5 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
-            The Slack digest does not include lead-level names or due dates, so none are invented here.
+            {reportedTotal === null
+              ? "Tally submission messages do not confirm bookings or EA follow-up status. A matching weekly digest is needed."
+              : "The Slack digest does not include lead-level names or due dates, so none are invented here."}
           </p>
         </CardContent>
       </Card>

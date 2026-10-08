@@ -16,6 +16,5 @@ export const CHART_COLOR_LIST = [
 
 export const DATA_SOURCES = [
   "Slack #tally",
-  "Verified weekly digest",
-  "4 planner calendars",
+  "Historical Sep 7–14 digest",
 ];

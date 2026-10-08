@@ -10,7 +10,10 @@ export interface PlannerMetric {
   planner: string;
   preferred: number;
   assigned: number;
-  bookings: number;
-  conversionRate: number;
-  shareOfBookings: number;
+  /** @nullable */
+  bookings: number | null;
+  /** @nullable */
+  conversionRate: number | null;
+  /** @nullable */
+  shareOfBookings: number | null;
 }

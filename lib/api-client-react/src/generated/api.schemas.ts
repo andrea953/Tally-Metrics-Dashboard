@@ -26,10 +26,13 @@ export type TallySummaryComparisons = {
 
 export interface PreferenceMetric {
   preference: string;
-  leads: number;
+  /** @nullable */
+  leads: number | null;
   completed: number;
-  partial: number;
-  booked: number;
+  /** @nullable */
+  partial: number | null;
+  /** @nullable */
+  booked: number | null;
 }
 
 export interface TallySummary {
@@ -38,17 +41,27 @@ export interface TallySummary {
   sourceStatus: TallySummarySourceStatus;
   sourceVerifiedAt: string;
   sourceDetail: string;
-  submissions: number;
-  calendarConversions: number;
-  conversionRate: number;
-  assignedBookings: number;
-  bookingRate: number;
-  pendingFollowUps: number;
+  /** @nullable */
+  submissions: number | null;
+  /** @nullable */
+  calendarConversions: number | null;
+  /** @nullable */
+  conversionRate: number | null;
+  /** @nullable */
+  assignedBookings: number | null;
+  /** @nullable */
+  bookingRate: number | null;
+  /** @nullable */
+  pendingFollowUps: number | null;
   completedSubmissions: number;
-  partialSubmissions: number;
-  unmatchedSubmissions: number;
-  assignmentCalendarMismatches: number;
-  followUpsAssigned: number;
+  /** @nullable */
+  partialSubmissions: number | null;
+  /** @nullable */
+  unmatchedSubmissions: number | null;
+  /** @nullable */
+  assignmentCalendarMismatches: number | null;
+  /** @nullable */
+  followUpsAssigned: number | null;
   coverage: string;
   themes: string[];
   preferenceBreakdown: PreferenceMetric[];
@@ -58,17 +71,22 @@ export interface TallySummary {
 export interface TallyTrend {
   week: string;
   submissions: number;
-  calendarConversions: number;
-  assignedBookings: number;
+  /** @nullable */
+  calendarConversions: number | null;
+  /** @nullable */
+  assignedBookings: number | null;
 }
 
 export interface PlannerMetric {
   planner: string;
   preferred: number;
   assigned: number;
-  bookings: number;
-  conversionRate: number;
-  shareOfBookings: number;
+  /** @nullable */
+  bookings: number | null;
+  /** @nullable */
+  conversionRate: number | null;
+  /** @nullable */
+  shareOfBookings: number | null;
 }
 
 export type FollowUpStatus = typeof FollowUpStatus[keyof typeof FollowUpStatus];
@@ -99,11 +117,20 @@ export const ReportingRangeParameter = {
   all: 'all',
 } as const;
 
+/**
+ * Unique value used to request a fresh source read
+ */
+export type RefreshTokenParameter = string;
+
 export type GetTallySummaryParams = {
 /**
  * Reporting range; defaults to the latest week
  */
 range?: ReportingRangeParameter;
+/**
+ * Unique value used to request a fresh source read
+ */
+refresh?: RefreshTokenParameter;
 };
 
 export type GetTallyTrendsParams = {
@@ -111,6 +138,10 @@ export type GetTallyTrendsParams = {
  * Reporting range; defaults to the latest week
  */
 range?: ReportingRangeParameter;
+/**
+ * Unique value used to request a fresh source read
+ */
+refresh?: RefreshTokenParameter;
 };
 
 export type GetTallyPlannersParams = {
@@ -118,5 +149,9 @@ export type GetTallyPlannersParams = {
  * Reporting range; defaults to the latest week
  */
 range?: ReportingRangeParameter;
+/**
+ * Unique value used to request a fresh source read
+ */
+refresh?: RefreshTokenParameter;
 };
 

@@ -8,8 +8,11 @@
 
 export interface PreferenceMetric {
   preference: string;
-  leads: number;
+  /** @nullable */
+  leads: number | null;
   completed: number;
-  partial: number;
-  booked: number;
+  /** @nullable */
+  partial: number | null;
+  /** @nullable */
+  booked: number | null;
 }

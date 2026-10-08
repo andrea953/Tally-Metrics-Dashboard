@@ -23,7 +23,8 @@ export const HealthCheckResponse = zod.object({
 export const getTallySummaryQueryRangeDefault = `week`;
 
 export const GetTallySummaryQueryParams = zod.object({
-  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallySummaryQueryRangeDefault).describe('Reporting range; defaults to the latest week')
+  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallySummaryQueryRangeDefault).describe('Reporting range; defaults to the latest week'),
+  "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
 
 export const GetTallySummaryResponse = zod.object({
@@ -32,25 +33,25 @@ export const GetTallySummaryResponse = zod.object({
   "sourceStatus": zod.enum(['live', 'fallback']),
   "sourceVerifiedAt": zod.coerce.date(),
   "sourceDetail": zod.string(),
-  "submissions": zod.number().int(),
-  "calendarConversions": zod.number().int(),
-  "conversionRate": zod.number(),
-  "assignedBookings": zod.number().int(),
-  "bookingRate": zod.number(),
-  "pendingFollowUps": zod.number().int(),
+  "submissions": zod.number().int().nullable(),
+  "calendarConversions": zod.number().int().nullable(),
+  "conversionRate": zod.number().nullable(),
+  "assignedBookings": zod.number().int().nullable(),
+  "bookingRate": zod.number().nullable(),
+  "pendingFollowUps": zod.number().int().nullable(),
   "completedSubmissions": zod.number().int(),
-  "partialSubmissions": zod.number().int(),
-  "unmatchedSubmissions": zod.number().int(),
-  "assignmentCalendarMismatches": zod.number().int(),
-  "followUpsAssigned": zod.number().int(),
+  "partialSubmissions": zod.number().int().nullable(),
+  "unmatchedSubmissions": zod.number().int().nullable(),
+  "assignmentCalendarMismatches": zod.number().int().nullable(),
+  "followUpsAssigned": zod.number().int().nullable(),
   "coverage": zod.string(),
   "themes": zod.array(zod.string()),
   "preferenceBreakdown": zod.array(zod.object({
   "preference": zod.string(),
-  "leads": zod.number().int(),
+  "leads": zod.number().int().nullable(),
   "completed": zod.number().int(),
-  "partial": zod.number().int(),
-  "booked": zod.number().int()
+  "partial": zod.number().int().nullable(),
+  "booked": zod.number().int().nullable()
 })),
   "comparisons": zod.object({
   "submissions": zod.number(),
@@ -67,14 +68,15 @@ export const GetTallySummaryResponse = zod.object({
 export const getTallyTrendsQueryRangeDefault = `week`;
 
 export const GetTallyTrendsQueryParams = zod.object({
-  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyTrendsQueryRangeDefault).describe('Reporting range; defaults to the latest week')
+  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyTrendsQueryRangeDefault).describe('Reporting range; defaults to the latest week'),
+  "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
 
 export const GetTallyTrendsResponseItem = zod.object({
   "week": zod.string(),
   "submissions": zod.number().int(),
-  "calendarConversions": zod.number().int(),
-  "assignedBookings": zod.number().int()
+  "calendarConversions": zod.number().int().nullable(),
+  "assignedBookings": zod.number().int().nullable()
 })
 export const GetTallyTrendsResponse = zod.array(GetTallyTrendsResponseItem)
 
@@ -85,16 +87,17 @@ export const GetTallyTrendsResponse = zod.array(GetTallyTrendsResponseItem)
 export const getTallyPlannersQueryRangeDefault = `week`;
 
 export const GetTallyPlannersQueryParams = zod.object({
-  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyPlannersQueryRangeDefault).describe('Reporting range; defaults to the latest week')
+  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyPlannersQueryRangeDefault).describe('Reporting range; defaults to the latest week'),
+  "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
 
 export const GetTallyPlannersResponseItem = zod.object({
   "planner": zod.string(),
   "preferred": zod.number().int(),
   "assigned": zod.number().int(),
-  "bookings": zod.number().int(),
-  "conversionRate": zod.number(),
-  "shareOfBookings": zod.number()
+  "bookings": zod.number().int().nullable(),
+  "conversionRate": zod.number().nullable(),
+  "shareOfBookings": zod.number().nullable()
 })
 export const GetTallyPlannersResponse = zod.array(GetTallyPlannersResponseItem)
 

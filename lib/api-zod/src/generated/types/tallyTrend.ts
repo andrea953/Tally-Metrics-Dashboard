@@ -9,6 +9,8 @@
 export interface TallyTrend {
   week: string;
   submissions: number;
-  calendarConversions: number;
-  assignedBookings: number;
+  /** @nullable */
+  calendarConversions: number | null;
+  /** @nullable */
+  assignedBookings: number | null;
 }

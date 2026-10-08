@@ -7,6 +7,10 @@ Only display metrics, planner names, and lead-level details that appear in an ex
 
 Longer reporting ranges may aggregate only verified weekly records. When the requested range exceeds available history, state the number of verified weeks instead of extrapolating.
 
+Reporting dates must follow source activity in the Toronto timezone. Never carry an older digest's booking, partial-submission, or follow-up counts into a newer intake window; unknown counts are unavailable, not zero.
+
+**Why:** The user found that refreshing “Latest week” still showed the historical September window despite newer Slack submissions. Updating the dates without separating period-specific digest metrics would misrepresent the newer week.
+
 **Why:** An early dashboard version used invented sample names and trends, which looked authoritative and caused confusion about the source.
 
 **How to apply:** Label the exact reporting window and source, distinguish selected planner from Target_Planner and booking calendar, show a transparent unavailable state for omitted fields, and disclose limited history on longer ranges.

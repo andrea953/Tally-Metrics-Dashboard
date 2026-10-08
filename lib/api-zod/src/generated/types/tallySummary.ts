@@ -15,17 +15,27 @@ export interface TallySummary {
   sourceStatus: TallySummarySourceStatus;
   sourceVerifiedAt: Date;
   sourceDetail: string;
-  submissions: number;
-  calendarConversions: number;
-  conversionRate: number;
-  assignedBookings: number;
-  bookingRate: number;
-  pendingFollowUps: number;
+  /** @nullable */
+  submissions: number | null;
+  /** @nullable */
+  calendarConversions: number | null;
+  /** @nullable */
+  conversionRate: number | null;
+  /** @nullable */
+  assignedBookings: number | null;
+  /** @nullable */
+  bookingRate: number | null;
+  /** @nullable */
+  pendingFollowUps: number | null;
   completedSubmissions: number;
-  partialSubmissions: number;
-  unmatchedSubmissions: number;
-  assignmentCalendarMismatches: number;
-  followUpsAssigned: number;
+  /** @nullable */
+  partialSubmissions: number | null;
+  /** @nullable */
+  unmatchedSubmissions: number | null;
+  /** @nullable */
+  assignmentCalendarMismatches: number | null;
+  /** @nullable */
+  followUpsAssigned: number | null;
   coverage: string;
   themes: string[];
   preferenceBreakdown: PreferenceMetric[];

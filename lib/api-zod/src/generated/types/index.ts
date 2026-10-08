@@ -14,6 +14,7 @@ export * from './getTallyTrendsParams';
 export * from './healthStatus';
 export * from './plannerMetric';
 export * from './preferenceMetric';
+export * from './refreshTokenParameter';
 export * from './reportingRangeParameter';
 export * from './tallySummary';
 export * from './tallySummaryComparisons';

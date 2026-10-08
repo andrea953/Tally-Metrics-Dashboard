@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { RefreshTokenParameter } from './refreshTokenParameter';
 import type { ReportingRangeParameter } from './reportingRangeParameter';
 
 export type GetTallyTrendsParams = {
@@ -12,4 +13,8 @@ export type GetTallyTrendsParams = {
  * Reporting range; defaults to the latest week
  */
 range?: ReportingRangeParameter;
+/**
+ * Unique value used to request a fresh source read
+ */
+refresh?: RefreshTokenParameter;
 };

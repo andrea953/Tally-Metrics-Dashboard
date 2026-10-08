@@ -7,6 +7,8 @@ import {
 } from "@workspace/api-zod";
 import {
   getTallySlackAggregate,
+  addDays,
+  torontoDate,
   type TallySlackAggregate,
 } from "../lib/tally-slack";
 
@@ -16,6 +18,7 @@ type ReportingRange = "week" | "4weeks" | "12weeks" | "all";
 const followUps: unknown[] = [];
 
 const fallbackSlackAggregate: TallySlackAggregate = {
+  weekStart: "2026-09-07",
   completedSubmissions: 14,
   preferences: {
     "Missing preference": 5,
@@ -30,8 +33,13 @@ const fallbackSlackAggregate: TallySlackAggregate = {
     Andrea: 3,
     Shay: 1,
   },
-  verifiedAt: "2026-09-14T14:11:55.005Z",
 };
+
+function dateLabel(day: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC", month: "short", day: "numeric",
+  }).format(new Date(`${day}T12:00:00Z`));
+}
 
 async function getDataset(req: Request) {
   const requestedRange =
@@ -44,11 +52,18 @@ async function getDataset(req: Request) {
   ].includes(requestedRange)
     ? (requestedRange as ReportingRange)
     : "week";
-  let slack = fallbackSlackAggregate;
+  let weeks = [fallbackSlackAggregate];
+  let verifiedAt = "2026-09-14T14:11:55.005Z";
+  let latestSubmissionAt = verifiedAt;
   let sourceStatus: "live" | "fallback" = "live";
 
   try {
-    slack = await getTallySlackAggregate();
+    const history = await getTallySlackAggregate(
+      typeof req.query["refresh"] === "string" ? req.query["refresh"] : undefined,
+    );
+    weeks = history.weeks;
+    verifiedAt = history.verifiedAt;
+    latestSubmissionAt = history.latestSubmissionAt;
   } catch (error) {
     sourceStatus = "fallback";
     req.log.warn(
@@ -57,9 +72,31 @@ async function getDataset(req: Request) {
     );
   }
 
-  const partialSubmissions = 5;
-  const submissions = slack.completedSubmissions + partialSubmissions;
-  const calendarConversions = 6;
+  const latestWeek = weeks[weeks.length - 1].weekStart;
+  const rangeWeeks = reportingRange === "week" ? 1 : reportingRange === "4weeks" ? 4 : 12;
+  const earliestWeek = weeks[0].weekStart;
+  const requestedStart = addDays(latestWeek, -(rangeWeeks - 1) * 7);
+  const start = sourceStatus === "fallback" || reportingRange === "all"
+    ? earliestWeek
+    : requestedStart < earliestWeek ? earliestWeek : requestedStart;
+  const selectedWeeks = weeks.filter((week) => week.weekStart >= start);
+  const slack = {
+    completedSubmissions: 0,
+    preferences: {} as Record<string, number>,
+    assignments: {} as Record<string, number>,
+  };
+  for (const week of selectedWeeks) {
+    slack.completedSubmissions += week.completedSubmissions;
+    for (const category of ["preferences", "assignments"] as const) {
+      for (const [name, count] of Object.entries(week[category])) {
+        slack[category][name] = (slack[category][name] ?? 0) + count;
+      }
+    }
+  }
+  const digestAvailable = start === "2026-09-07" && latestWeek === start;
+  const partialSubmissions = digestAvailable ? 5 : null;
+  const submissions = digestAvailable ? 19 : null;
+  const calendarConversions = digestAvailable ? 6 : null;
   const bookingCounts: Record<string, number> = {
     Andrea: 3,
     Jennifer: 2,
@@ -85,25 +122,22 @@ async function getDataset(req: Request) {
     "No preference",
     "Shay",
     "Andrea",
+    "Jennifer",
     "Vikki",
   ];
   const plannerOrder = ["Andrea", "Jennifer", "Vikki", "Shay"];
-  const rangeLabels: Record<ReportingRange, string> = {
-    week: "Sep 7–14, 2026",
-    "4weeks": "Last 4 weeks · 1 verified week available",
-    "12weeks": "Last 12 weeks · 1 verified week available",
-    all: "All available history · 1 verified week",
-  };
+  const end = addDays(latestWeek, 7);
+  const periodLabel = `${dateLabel(start)}–${dateLabel(end)}, ${end.slice(0, 4)}`;
 
   const preferenceBreakdown = preferenceOrder.map((preference) => {
     const completed = slack.preferences[preference] ?? 0;
-    const partial = partialPreferenceCounts[preference] ?? 0;
+    const partial = digestAvailable ? partialPreferenceCounts[preference] ?? 0 : null;
     return {
       preference,
-      leads: completed + partial,
+      leads: partial === null ? null : completed + partial,
       completed,
       partial,
-      booked: bookedByPreference[preference] ?? 0,
+      booked: digestAvailable ? bookedByPreference[preference] ?? 0 : null,
     };
   });
 
@@ -111,8 +145,8 @@ async function getDataset(req: Request) {
     const preferred = slack.preferences[planner] ?? 0;
     const assigned =
       (slack.assignments[planner] ?? 0) +
-      (partialAssignmentCounts[planner] ?? 0);
-    const bookings = bookingCounts[planner] ?? 0;
+      (digestAvailable ? partialAssignmentCounts[planner] ?? 0 : 0);
+    const bookings = digestAvailable ? bookingCounts[planner] ?? 0 : null;
 
     return {
       planner,
@@ -120,59 +154,55 @@ async function getDataset(req: Request) {
       assigned,
       bookings,
       conversionRate:
-        assigned > 0 ? Number(((bookings / assigned) * 100).toFixed(1)) : 0,
-      shareOfBookings: Number(
-        ((bookings / calendarConversions) * 100).toFixed(1),
-      ),
+        bookings === null ? null : assigned > 0 ? Number(((bookings / assigned) * 100).toFixed(1)) : 0,
+      shareOfBookings: bookings === null ? null : Number(((bookings / 6) * 100).toFixed(1)),
     };
   });
 
   return {
     sourceStatus,
     summary: {
-      periodLabel: rangeLabels[reportingRange],
-      generatedAt: "2026-09-14T14:11:55.005Z",
+      periodLabel: sourceStatus === "fallback" ? `${periodLabel} · historical fallback` : periodLabel,
+      generatedAt: new Date().toISOString(),
       sourceStatus,
-      sourceVerifiedAt: slack.verifiedAt,
+      sourceVerifiedAt: verifiedAt,
       sourceDetail:
         sourceStatus === "live"
-          ? reportingRange === "week"
-            ? "Live #tally submissions; verified digest supplies partial and calendar metrics"
-            : "1 verified week available; longer-term views will expand as weekly records accumulate"
+          ? `Slack #tally checked for new submissions through ${dateLabel(torontoDate(latestSubmissionAt))}. ${digestAvailable ? "Matching verified digest available." : "No matching digest for this window; partial, booking, conversion and follow-up metrics are unavailable."}`
           : "Slack unavailable; showing the verified Sep 7–14 digest snapshot",
       submissions,
       completedSubmissions: slack.completedSubmissions,
       partialSubmissions,
       calendarConversions,
-      unmatchedSubmissions: submissions - calendarConversions,
-      conversionRate: Number(
-        ((calendarConversions / submissions) * 100).toFixed(1),
-      ),
+      unmatchedSubmissions: digestAvailable ? 13 : null,
+      conversionRate: digestAvailable ? 31.6 : null,
       assignedBookings: calendarConversions,
-      bookingRate: Number(
-        ((calendarConversions / submissions) * 100).toFixed(1),
-      ),
-      pendingFollowUps: 7,
-      followUpsAssigned: 3,
-      assignmentCalendarMismatches: 1,
-      coverage: "Complete across Tally and all four planner calendars",
-      themes: [
+      bookingRate: digestAvailable ? 31.6 : null,
+      pendingFollowUps: digestAvailable ? 7 : null,
+      followUpsAssigned: digestAvailable ? 3 : null,
+      assignmentCalendarMismatches: digestAvailable ? 1 : null,
+      coverage: digestAvailable ? "Complete across Tally and all four planner calendars" : "Completed Tally submission messages only; calendar and partial-submission coverage unavailable for this window",
+      themes: digestAvailable ? [
         "Retirement and decumulation planning",
         "Tax efficiency and registered accounts",
         "Cross-border and foreign assets or tax",
         "DIY investing and portfolio guidance",
         "Estate planning",
-      ],
+      ] : [],
       preferenceBreakdown,
     },
-    trends: [
-      {
-        week: "Sep 7–14",
-        submissions,
-        calendarConversions,
-        assignedBookings: calendarConversions,
-      },
-    ],
+    trends: (() => {
+      const result = [];
+      for (let day = start; day <= latestWeek; day = addDays(day, 7)) {
+        result.push({
+          week: `${dateLabel(day)}–${dateLabel(addDays(day, 7))}`,
+          submissions: weeks.find((week) => week.weekStart === day)?.completedSubmissions ?? 0,
+          calendarConversions: day === "2026-09-07" ? 6 : null,
+          assignedBookings: day === "2026-09-07" ? 6 : null,
+        });
+      }
+      return result;
+    })(),
     planners,
   };
 }

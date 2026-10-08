@@ -42,10 +42,10 @@ export function DigestDetails({
                 {data.preferenceBreakdown.map((item) => (
                   <tr key={item.preference} className="border-b border-border last:border-0">
                     <td className="px-3 py-2.5 font-medium">{item.preference}</td>
-                    <td className="px-3 py-2.5 text-right">{item.leads}</td>
+                    <td className="px-3 py-2.5 text-right">{item.leads ?? "—"}</td>
                     <td className="px-3 py-2.5 text-right">{item.completed}</td>
-                    <td className="px-3 py-2.5 text-right">{item.partial}</td>
-                    <td className="px-3 py-2.5 text-right">{item.booked}</td>
+                    <td className="px-3 py-2.5 text-right">{item.partial ?? "—"}</td>
+                    <td className="px-3 py-2.5 text-right">{item.booked ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -60,6 +60,9 @@ export function DigestDetails({
         </CardHeader>
         <CardContent>
           <ul className="space-y-2 text-sm">
+            {data.themes.length === 0 && (
+              <li className="text-muted-foreground">No verified consultation-theme digest is available for this reporting window.</li>
+            )}
             {data.themes.map((theme) => (
               <li key={theme} className="flex gap-2">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />

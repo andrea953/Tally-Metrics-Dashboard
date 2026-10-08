@@ -48,7 +48,7 @@ export function TrendsChart({ data, loading, isDark }: { data: TallyTrend[]; loa
   return (
     <Card className="flex flex-col h-[400px]">
       <CardHeader className="px-4 pt-4 pb-2 flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">Current Weekly Funnel</CardTitle>
+        <CardTitle className="text-base">Weekly Submission Trend</CardTitle>
         <CsvExportButton data={data} filename="tally-trends.csv" isDark={isDark} loading={loading} />
       </CardHeader>
       <CardContent className="flex-1 min-h-0 pt-4">
@@ -60,8 +60,10 @@ export function TrendsChart({ data, loading, isDark }: { data: TallyTrend[]; loa
               <YAxis tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} />
               <Tooltip content={<CustomTooltip />} isAnimationActive={false} cursor={{ stroke: tickColor, strokeDasharray: '3 3' }} />
               <Legend content={<CustomLegend />} />
-              <Bar dataKey="submissions" name="Submissions" fill={CHART_COLORS.blue} isAnimationActive={false} radius={[3, 3, 0, 0]} />
-              <Bar dataKey="calendarConversions" name="Calendar bookings" fill={CHART_COLORS.purple} isAnimationActive={false} radius={[3, 3, 0, 0]} />
+              <Bar dataKey="submissions" name="Completed submissions" fill={CHART_COLORS.blue} isAnimationActive={false} radius={[3, 3, 0, 0]} />
+              {data.some((week) => week.calendarConversions !== null) && (
+                <Bar dataKey="calendarConversions" name="Verified calendar bookings" fill={CHART_COLORS.purple} isAnimationActive={false} radius={[3, 3, 0, 0]} />
+              )}
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -91,7 +93,9 @@ export function PlannerBarChart({ data, loading, isDark }: { data: PlannerMetric
               <Legend content={<CustomLegend />} />
               <Bar dataKey="preferred" name="Preferred" fill={CHART_COLORS.purple} fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} isAnimationActive={false} radius={[2, 2, 0, 0]} />
               <Bar dataKey="assigned" name="Assigned" fill={CHART_COLORS.blue} fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} isAnimationActive={false} radius={[2, 2, 0, 0]} />
-              <Bar dataKey="bookings" name="Calendar bookings" fill={CHART_COLORS.green} fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} isAnimationActive={false} radius={[2, 2, 0, 0]} />
+              {data.some((planner) => planner.bookings !== null) && (
+                <Bar dataKey="bookings" name="Calendar bookings" fill={CHART_COLORS.green} fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} isAnimationActive={false} radius={[2, 2, 0, 0]} />
+              )}
             </ComposedChart>
           </ResponsiveContainer>
         )}

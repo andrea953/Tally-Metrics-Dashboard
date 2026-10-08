@@ -41,7 +41,7 @@ export function PdfExportButton({ isDark, disabled }: { isDark: boolean; disable
   );
 }
 
-export function SplitRefreshButton({ loading, isDark }: { loading: boolean; isDark: boolean }) {
+export function SplitRefreshButton({ loading, isDark, onRefresh }: { loading: boolean; isDark: boolean; onRefresh?: () => void }) {
   const queryClient = useQueryClient();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
@@ -70,6 +70,10 @@ export function SplitRefreshButton({ loading, isDark }: { loading: boolean; isDa
   }, []);
 
   const handleRefresh = () => {
+    if (onRefresh) {
+      onRefresh();
+      return;
+    }
     queryClient.invalidateQueries({ queryKey: getGetTallySummaryQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetTallyTrendsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetTallyPlannersQueryKey() });
@@ -80,7 +84,7 @@ export function SplitRefreshButton({ loading, isDark }: { loading: boolean; isDa
     if (!autoRefresh) return;
     const id = setInterval(handleRefresh, selectedIntervalMs);
     return () => clearInterval(id);
-  }, [autoRefresh, selectedIntervalMs]);
+  }, [autoRefresh, selectedIntervalMs, onRefresh]);
 
   return (
     <div className="relative" ref={dropdownRef}>

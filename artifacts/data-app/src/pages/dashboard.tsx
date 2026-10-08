@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useGetTallySummary, useGetTallyTrends, useGetTallyPlanners, useGetTallyFollowUps } from "@workspace/api-client-react";
 import { DarkModeToggle, PdfExportButton, SplitRefreshButton } from "@/components/dashboard-controls";
 import { KpiCards } from "@/components/kpis";
@@ -14,9 +14,12 @@ export default function Dashboard() {
     "week" | "4weeks" | "12weeks" | "all"
   >("week");
 
-  const summaryQuery = useGetTallySummary({ range: reportingRange });
-  const trendsQuery = useGetTallyTrends({ range: reportingRange });
-  const plannersQuery = useGetTallyPlanners({ range: reportingRange });
+  const [refreshToken, setRefreshToken] = useState<string>();
+  const refreshNow = useCallback(() => setRefreshToken(String(Date.now())), []);
+  const params = { range: reportingRange, ...(refreshToken ? { refresh: refreshToken } : {}) };
+  const summaryQuery = useGetTallySummary(params);
+  const trendsQuery = useGetTallyTrends(params);
+  const plannersQuery = useGetTallyPlanners(params);
   const followUpsQuery = useGetTallyFollowUps();
 
   const loading = summaryQuery.isLoading || summaryQuery.isFetching ||
@@ -105,7 +108,7 @@ export default function Dashboard() {
           
           <div className="flex flex-col items-end gap-3 pt-2">
             <div className="flex items-center gap-3 print:hidden">
-              <SplitRefreshButton loading={loading} isDark={isDark} />
+              <SplitRefreshButton loading={loading} isDark={isDark} onRefresh={refreshNow} />
               <PdfExportButton disabled={loading} isDark={isDark} />
               <DarkModeToggle isDark={isDark} setIsDark={setIsDark} />
             </div>
@@ -166,8 +169,8 @@ export default function Dashboard() {
           <FollowUpsTable
             data={followUpsData}
             loading={loading}
-            reportedTotal={summaryQuery.data?.pendingFollowUps ?? 0}
-            reportedAssigned={summaryQuery.data?.followUpsAssigned ?? 0}
+             reportedTotal={summaryQuery.data?.pendingFollowUps ?? null}
+             reportedAssigned={summaryQuery.data?.followUpsAssigned ?? null}
           />
         </div>
 
