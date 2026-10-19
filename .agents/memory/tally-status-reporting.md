@@ -20,3 +20,9 @@ Use rolling 28/84 calendar days including today for the longer windows, and the 
 **Why:** Counting the current partial week plus previous weeks shortened a four-week report to 22 days on a Monday, excluding a verified Vikki appointment. Quiet periods must not make the dashboard show an older week.
 
 **How to apply:** Apply the same exact Toronto date boundaries to individual intake records, matching cohorts, trends, and appointment totals. Display the inclusive final date, not the next-day exclusive boundary.
+
+Count complimentary consultations only in intake-booking totals; exclude discovery appointments and separately named planning consultations.
+
+**Why:** The user explicitly chose “No—keep complimentary consultations only” when asked whether discovery appointments should count.
+
+**How to apply:** Keep this definition consistent across all four planners, calendar totals, and verified lead-to-booking matching. Do not broaden eligible event types without the user's approval.
