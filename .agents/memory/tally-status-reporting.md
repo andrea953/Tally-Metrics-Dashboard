@@ -14,3 +14,9 @@ The user chose “Live sources only”: keep the September 7–14 digest as an o
 **Why:** The dated digest in the main source list confused the distinction between current reporting and an old snapshot.
 
 **How to apply:** On live-source failures, show unavailable data rather than substituting September figures or changing the reporting window.
+
+Use rolling 28/84 calendar days including today for the longer windows, and the current Monday-to-date week for weekly reporting. Anchor reporting to the source-check date, not the most recent submission.
+
+**Why:** Counting the current partial week plus previous weeks shortened a four-week report to 22 days on a Monday, excluding a verified Vikki appointment. Quiet periods must not make the dashboard show an older week.
+
+**How to apply:** Apply the same exact Toronto date boundaries to individual intake records, matching cohorts, trends, and appointment totals. Display the inclusive final date, not the next-day exclusive boundary.

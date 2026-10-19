@@ -134,7 +134,7 @@ export async function fetchTallySource(
     aggregate.assignments[assignment] = (aggregate.assignments[assignment] ?? 0) + 1;
     identities.push({
       id: s.id, submittedAt: timestamp, weekStart: key,
-      email: normalizeClientEmail(fields["Email"]), preference,
+      email: normalizeClientEmail(fields["Email"]), preference, assignment,
     });
   }
   // A completely empty verified window is valid, not a failed sync.

@@ -72,7 +72,7 @@ export function TrendsChart({ data, loading, isDark }: { data: TallyTrend[]; loa
   );
 }
 
-export function PlannerBarChart({ data, loading, isDark }: { data: PlannerMetric[]; loading: boolean; isDark: boolean }) {
+export function PlannerBarChart({ data, loading, isDark, fullIntakeCoverage = false }: { data: PlannerMetric[]; loading: boolean; isDark: boolean; fullIntakeCoverage?: boolean }) {
   const gridColor = isDark ? "rgba(255,255,255,0.08)" : "#e5e5e5";
   const tickColor = isDark ? "#98999C" : "#71717a";
 
@@ -91,10 +91,10 @@ export function PlannerBarChart({ data, loading, isDark }: { data: PlannerMetric
               <YAxis tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} />
               <Tooltip content={<CustomTooltip />} isAnimationActive={false} cursor={false} />
               <Legend content={<CustomLegend />} />
-              <Bar dataKey="preferred" name="Preferred" fill={CHART_COLORS.purple} fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} isAnimationActive={false} radius={[2, 2, 0, 0]} />
+              <Bar dataKey="preferred" name={fullIntakeCoverage ? "Client-selected forms" : "Client-selected (completed only)"} fill={CHART_COLORS.purple} fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} isAnimationActive={false} radius={[2, 2, 0, 0]} />
               <Bar dataKey="assigned" name="Assigned" fill={CHART_COLORS.blue} fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} isAnimationActive={false} radius={[2, 2, 0, 0]} />
               {data.some((planner) => planner.bookings !== null) && (
-                <Bar dataKey="bookings" name="Calendar bookings" fill={CHART_COLORS.green} fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} isAnimationActive={false} radius={[2, 2, 0, 0]} />
+                <Bar dataKey="bookings" name="Recognized bookings" fill={CHART_COLORS.green} fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} isAnimationActive={false} radius={[2, 2, 0, 0]} />
               )}
             </ComposedChart>
           </ResponsiveContainer>

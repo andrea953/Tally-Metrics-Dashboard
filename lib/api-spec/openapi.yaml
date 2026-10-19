@@ -126,7 +126,7 @@ components:
       name: range
       in: query
       required: false
-      description: Reporting range; defaults to the latest week
+      description: Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.
       schema:
         type: string
         enum: [week, 4weeks, 12weeks, all]
@@ -394,8 +394,10 @@ components:
           type: string
         preferred:
           type: integer
+          description: Client-selected completed and partial forms with full Tally coverage; completed notifications only with live Slack coverage.
         assigned:
           type: integer
+          description: Target-assigned forms, including partials when verified. Assignment is distinct from the client's recorded preference.
         bookings:
           type: [integer, "null"]
         conversionRate:

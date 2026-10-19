@@ -8,6 +8,7 @@ export type TallySubmission = {
   weekStart: string;
   email: string | null;
   preference: string;
+  assignment?: string;
 };
 
 export function normalizeClientEmail(value?: string): string | null {

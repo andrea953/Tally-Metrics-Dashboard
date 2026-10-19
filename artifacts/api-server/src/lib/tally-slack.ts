@@ -150,6 +150,7 @@ async function fetchTallyAggregate(): Promise<TallySlackHistory> {
       weekStart: key,
       email: normalizeClientEmail(fields["Email"]),
       preference: preference ? normalizePlanner(preference) : "Missing preference",
+      assignment: assignment ? normalizePlanner(assignment) : "Unassigned",
     });
 
     increment(

@@ -106,15 +106,15 @@ function BaseTable<T>({ data, columns, loading, title, description }: { data: T[
   );
 }
 
-export function PlannersTable({ data, loading }: { data: PlannerMetric[]; loading: boolean }) {
+export function PlannersTable({ data, loading, fullIntakeCoverage = false }: { data: PlannerMetric[]; loading: boolean; fullIntakeCoverage?: boolean }) {
   const columns: ColumnDef<PlannerMetric>[] = [
     { accessorKey: "planner", header: "Planner", cell: ({ row }) => <span className="font-medium">{row.original.planner}</span> },
-    { accessorKey: "preferred", header: "Selected" },
+    { accessorKey: "preferred", header: "Client-selected" },
     { accessorKey: "assigned", header: "Target assigned" },
     { accessorKey: "bookings", header: "Calendar", cell: ({ row }) => row.original.bookings ?? "—" },
     { accessorKey: "shareOfBookings", header: "Booking share", cell: ({ row }) => row.original.shareOfBookings === null ? "—" : formatPercent(row.original.shareOfBookings) },
   ];
-  return <BaseTable data={data} columns={columns} loading={loading} title="Planner intake & consultation bookings" description="Selected and assigned reflect Tally intake; calendar counts reflect consultations starting in the selected window. These are not necessarily the same leads." />;
+  return <BaseTable data={data} columns={columns} loading={loading} title="Planner intake & recognized bookings" description={`${fullIntakeCoverage ? "Client-selected and target-assigned counts include completed and partial forms." : "Client-selected and target-assigned counts cover completed notifications only; partials unavailable."} A zero client-selected count is not zero assigned leads or overall interest. Calendar counts include only recognized complimentary-consultation titles, by appointment date—not booking-creation date. These are not necessarily the same leads.`} />;
 }
 
 export function FollowUpsTable({ data, loading, reportedTotal, reportedAssigned }: { data: FollowUp[]; loading: boolean; reportedTotal: number | null; reportedAssigned: number | null }) {

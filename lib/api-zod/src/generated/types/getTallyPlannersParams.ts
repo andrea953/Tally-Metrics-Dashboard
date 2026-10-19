@@ -10,7 +10,7 @@ import type { ReportingRangeParameter } from './reportingRangeParameter';
 
 export type GetTallyPlannersParams = {
 /**
- * Reporting range; defaults to the latest week
+ * Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.
  */
 range?: ReportingRangeParameter;
 /**

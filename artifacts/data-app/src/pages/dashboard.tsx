@@ -161,9 +161,9 @@ export default function Dashboard() {
               }
               className="w-full bg-card border border-border text-foreground text-sm rounded-md px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
             >
-              <option value="week">Latest week</option>
-              <option value="4weeks">Last 4 weeks</option>
-              <option value="12weeks">Last 12 weeks</option>
+              <option value="week">Current week to date</option>
+              <option value="4weeks">Last 4 weeks (28 days)</option>
+              <option value="12weeks">Last 12 weeks (84 days)</option>
               <option value="all">History since Aug 1, 2026</option>
             </select>
             {summaryQuery.data && !liveUnavailable && (
@@ -197,11 +197,11 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <DigestDetails data={summaryQuery.data} loading={loading} />
-          <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} />
+          <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <TrendsChart data={trendsData} loading={loading} isDark={isDark} />
-          <PlannersTable data={plannersData} loading={loading} />
+          <PlannersTable data={plannersData} loading={loading} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
         </div>
           <FollowUpsTable
             data={followUpsData}

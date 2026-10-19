@@ -8,7 +8,9 @@
 
 export interface PlannerMetric {
   planner: string;
+  /** Client-selected completed and partial forms with full Tally coverage; completed notifications only with live Slack coverage. */
   preferred: number;
+  /** Target-assigned forms, including partials when verified. Assignment is distinct from the client's recorded preference. */
   assigned: number;
   /** @nullable */
   bookings: number | null;

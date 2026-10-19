@@ -19,9 +19,9 @@ import {
 import { matchSubmissions } from "../lib/tally-matching";
 import { countTallyRecords } from "../lib/tally-source";
 import { loadLiveIntake, LiveIntakeUnavailableError } from "../lib/tally-intake";
+import { reportingWindow, summarizeCompletedIntake, type ReportingRange } from "../lib/tally-reporting";
 
 const router: IRouter = Router();
-type ReportingRange = "week" | "4weeks" | "12weeks" | "all";
 
 const followUps: unknown[] = [];
 const verifiedHistoricalDigest = {
@@ -81,22 +81,11 @@ async function getDataset(req: Request) {
     undefined,
     (source, error) => req.log.warn({ err: error }, `${source} intake source unavailable`),
   );
-  const { weeks, verifiedAt, latestSubmissionAt } = history;
+  const { verifiedAt, latestSubmissionAt } = history;
   const submissionsForMatching = history.submissions;
   const sourceStatus = "live" as const;
 
-  const latestWeek = weeks[weeks.length - 1].weekStart;
-  const weekEnd = addDays(latestWeek, 7);
-  const checkedDayEnd = addDays(torontoDate(verifiedAt), 1);
-  const end = checkedDayEnd < weekEnd ? checkedDayEnd : weekEnd;
-  const rangeWeeks = reportingRange === "week" ? 1 : reportingRange === "4weeks" ? 4 : 12;
-  const earliestWeek = CALENDAR_HISTORY_START;
-  const requestedStart = addDays(latestWeek, -(rangeWeeks - 1) * 7);
-  const start = reportingRange === "all"
-    ? earliestWeek
-    : requestedStart < earliestWeek ? earliestWeek : requestedStart;
-  const selectedWeeks = weeks.filter((week) =>
-    week.weekStart < end && addDays(week.weekStart, 7) > start);
+  const { start, end } = reportingWindow(reportingRange, verifiedAt);
   let calendarHistory: TallyCalendarHistory | undefined;
   const today = torontoDate(new Date().toISOString());
   const observationEnd = addDays(today > end ? today : end, 90);
@@ -113,19 +102,7 @@ async function getDataset(req: Request) {
   const calendarTotals = calendarHistory ? countCalendarBookings(calendarHistory, start, end) : null;
   const matching = calendarHistory?.records
     ? matchSubmissions(submissionsForMatching, calendarHistory.records, start, end) : null;
-  const slack = {
-    completedSubmissions: 0,
-    preferences: {} as Record<string, number>,
-    assignments: {} as Record<string, number>,
-  };
-  for (const week of selectedWeeks) {
-    slack.completedSubmissions += week.completedSubmissions;
-    for (const category of ["preferences", "assignments"] as const) {
-      for (const [name, count] of Object.entries(week[category])) {
-        slack[category][name] = (slack[category][name] ?? 0) + count;
-      }
-    }
-  }
+  const intake = summarizeCompletedIntake(submissionsForMatching, start, end);
   const tallyTotals = tallyHistory ? countTallyRecords(tallyHistory, start, end) : null;
   const partialSubmissions = tallyTotals?.partial ?? null;
   const submissions = tallyTotals?.total ?? null;
@@ -145,14 +122,16 @@ async function getDataset(req: Request) {
     "Andrea",
     "Jennifer",
     "Vikki",
-    ...Object.keys(slack.preferences),
+    ...Object.keys(intake.preferences),
     ...Object.keys(partialPreferenceCounts),
   ])];
   const plannerOrder = ["Andrea", "Jennifer", "Vikki", "Shay"];
-  const periodLabel = `${dateLabel(start)}–${dateLabel(end)}, ${end.slice(0, 4)}`;
+  const lastDay = addDays(end, -1);
+  const firstLabel = `${dateLabel(start)}${start.slice(0, 4) !== lastDay.slice(0, 4) ? `, ${start.slice(0, 4)}` : ""}`;
+  const periodLabel = `${start === lastDay ? dateLabel(lastDay) : `${firstLabel}–${dateLabel(lastDay)}`}, ${lastDay.slice(0, 4)}`;
 
   const preferenceBreakdown = preferenceOrder.map((preference) => {
-    const completed = slack.preferences[preference] ?? 0;
+    const completed = intake.preferences[preference] ?? 0;
     const partial = tallyTotals ? partialPreferenceCounts[preference] ?? 0 : null;
     return {
       preference,
@@ -167,9 +146,9 @@ async function getDataset(req: Request) {
   });
 
   const planners = plannerOrder.map((planner) => {
-    const preferred = slack.preferences[planner] ?? 0;
+    const preferred = (intake.preferences[planner] ?? 0) + (partialPreferenceCounts[planner] ?? 0);
     const assigned =
-      (slack.assignments[planner] ?? 0) +
+      (intake.assignments[planner] ?? 0) +
       (partialAssignmentCounts[planner] ?? 0);
     const bookings = calendarTotals
       ? calendarTotals.byPlanner[planner] ?? 0
@@ -207,7 +186,7 @@ async function getDataset(req: Request) {
         : "Live calendar sync unavailable; calendar totals are unavailable, not zero. No historical figures are substituted.",
       calendarUnattributedBookings: calendarTotals?.unattributed ?? null,
       submissions,
-      completedSubmissions: slack.completedSubmissions,
+      completedSubmissions: intake.completedSubmissions,
       partialSubmissions,
       calendarConversions,
       unmatchedSubmissions: matching?.withoutVerifiedMatch ?? null,
@@ -227,7 +206,7 @@ async function getDataset(req: Request) {
         observationEnd,
         detail: `Observed email-match rate, not all-lead conversion: denominator is completed submissions in this window with one valid client email appearing once in verified ${tallyHistory ? "Tally" : "Slack"} history since Aug 1. Missing emails and repeated emails are excluded; partial submissions ${tallyTotals ? "are shown in intake totals but excluded from this completed-submission match rate" : "are unavailable, not zero"}. Numerator counts each eligible submission once when exactly one non-staff, non-organizer, non-declined client attendee has that email and the confirmed appointment starts on or after the submission. Later appointments through the observation end are included; this association does not establish when the booking was made. No verified match does not mean no booking. Ambiguous or missing attendees are not inferred.`,
       } : null,
-      coverage: `${tallyTotals ? "Completed and partial Tally submissions, deduplicated by submission ID, through the source check." : "Completed notifications only; total and partial-submission coverage unavailable."} ${calendarHistory ? "Confirmed calendar consultations use appointment start dates; matched completed submissions can include later appointments." : "Calendar coverage unavailable."} EA follow-up status and consultation themes require separate records.`,
+      coverage: `${tallyTotals ? "Completed and partial Tally submissions, deduplicated by submission ID, through the source check." : "Completed notifications only; total and partial-submission coverage unavailable."} ${calendarHistory ? "Only confirmed appointments with the recognized consultation title are counted, by appointment start date; other titles are excluded. Matched completed submissions can include later appointments." : "Calendar coverage unavailable."} EA follow-up status requires separate records.`,
       themes: [],
       preferenceBreakdown,
       historicalDigest: verifiedHistoricalDigest,
@@ -238,11 +217,10 @@ async function getDataset(req: Request) {
         const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
         const nextMonday = addDays(day, ((8 - weekday) % 7) || 7);
         const bucketEnd = nextMonday < end ? nextMonday : end;
+        const bucketLastDay = addDays(bucketEnd, -1);
         result.push({
-          week: `${dateLabel(day)}–${dateLabel(bucketEnd)}`,
-          submissions: weeks.filter((week) =>
-            week.weekStart < bucketEnd && addDays(week.weekStart, 7) > day)
-            .reduce((total, week) => total + week.completedSubmissions, 0),
+          week: day === bucketLastDay ? dateLabel(day) : `${dateLabel(day)}–${dateLabel(bucketLastDay)}`,
+          submissions: intake.days.filter(recordDay => recordDay >= day && recordDay < bucketEnd).length,
           calendarConversions: calendarHistory?.records
             ? matchSubmissions(submissionsForMatching, calendarHistory.records, day, bucketEnd).matchedSubmissions
             : null,

@@ -54,7 +54,7 @@ export const HealthCheckResponse = zod.object({
 export const getTallySummaryQueryRangeDefault = `week`;
 
 export const GetTallySummaryQueryParams = zod.object({
-  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallySummaryQueryRangeDefault).describe('Reporting range; defaults to the latest week'),
+  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallySummaryQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
   "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
 
@@ -141,7 +141,7 @@ export const GetTallySummaryResponse = zod.object({
 export const getTallyTrendsQueryRangeDefault = `week`;
 
 export const GetTallyTrendsQueryParams = zod.object({
-  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyTrendsQueryRangeDefault).describe('Reporting range; defaults to the latest week'),
+  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyTrendsQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
   "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
 
@@ -160,14 +160,14 @@ export const GetTallyTrendsResponse = zod.array(GetTallyTrendsResponseItem)
 export const getTallyPlannersQueryRangeDefault = `week`;
 
 export const GetTallyPlannersQueryParams = zod.object({
-  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyPlannersQueryRangeDefault).describe('Reporting range; defaults to the latest week'),
+  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyPlannersQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
   "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
 
 export const GetTallyPlannersResponseItem = zod.object({
   "planner": zod.string(),
-  "preferred": zod.number().int(),
-  "assigned": zod.number().int(),
+  "preferred": zod.number().int().describe('Client-selected completed and partial forms with full Tally coverage; completed notifications only with live Slack coverage.'),
+  "assigned": zod.number().int().describe('Target-assigned forms, including partials when verified. Assignment is distinct from the client\'s recorded preference.'),
   "bookings": zod.number().int().nullable(),
   "conversionRate": zod.number().nullable(),
   "shareOfBookings": zod.number().nullable()
