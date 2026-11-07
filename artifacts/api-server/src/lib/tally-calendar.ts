@@ -12,6 +12,7 @@ export const PLANNER_CALENDARS = [
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_EVENTS_PER_CALENDAR = 500;
 const MAX_PAGES_PER_CALENDAR = 4;
+const CONSULTATION_SEARCH_TERMS = ["consult", "consultation", "discovery"] as const;
 
 export type CalendarEvent = {
   id?: string;
@@ -43,7 +44,16 @@ export type CalendarDayBookings = {
   bookings: number;
   byPlanner: Record<string, number>;
   unattributed: number;
+  excludedByTitle: Record<string, Record<ConsultationLikeTitleReason, number>>;
+  excludedByTitleUnattributed: Record<ConsultationLikeTitleReason, number>;
 };
+
+export const CONSULTATION_LIKE_TITLE_REASONS = [
+  "discovery_title",
+  "planning_consultation_title",
+  "other_consultation_title",
+] as const;
+export type ConsultationLikeTitleReason = typeof CONSULTATION_LIKE_TITLE_REASONS[number];
 
 export type TallyCalendarHistory = {
   start: string;
@@ -85,6 +95,22 @@ function eventDay(event: CalendarEvent): string {
   throw new Error("A consultation event is missing a valid start date; refusing incomplete totals");
 }
 
+function isApprovedConsultationTitle(summary?: string): boolean {
+  return /^Complimentary\s+Consultation\s+with\s+\S/i.test((summary ?? "").trim());
+}
+
+function consultationLikeTitleReason(summary?: string): ConsultationLikeTitleReason | null {
+  const title = (summary ?? "").trim();
+  if (isApprovedConsultationTitle(title)) return null;
+  if (/\bdiscovery\b/i.test(title)) return "discovery_title";
+  if (/\bconsult(?:ation)?\b/i.test(title)) {
+    return /\bplanning\b/i.test(title)
+      ? "planning_consultation_title"
+      : "other_consultation_title";
+  }
+  return null;
+}
+
 function instanceIdentity(event: CalendarEvent): string {
   const original = event.originalStartTime?.dateTime ?? event.originalStartTime?.date;
   if (original) {
@@ -104,8 +130,7 @@ export function canonicalConsultations(records: SourcedCalendarEvent[]): Array<{
   const unique = new Map<string, SourcedCalendarEvent[]>();
   for (const record of records) {
     const event = record.event;
-    if (event.status !== "cancelled" &&
-        !/^Complimentary\s+Consultation\s+with\s+\S/i.test((event.summary ?? "").trim())) continue;
+    if (!isApprovedConsultationTitle(event.summary)) continue;
     if (!event.id) throw new Error("A consultation event has no identity");
     const identity = event.iCalUID
       ? `uid:${event.iCalUID}|${instanceIdentity(event)}`
@@ -144,6 +169,48 @@ export function canonicalConsultations(records: SourcedCalendarEvent[]): Array<{
   return result;
 }
 
+function canonicalConsultationLikeEvents(records: SourcedCalendarEvent[]): Array<{
+  event: CalendarEvent; planner: string | null;
+}> {
+  const unique = new Map<string, SourcedCalendarEvent[]>();
+  for (const record of records) {
+    const event = record.event;
+    if (!isApprovedConsultationTitle(event.summary) &&
+        consultationLikeTitleReason(event.summary) === null) continue;
+    if (!event.id) throw new Error("A consultation-like event has no identity");
+    const identity = event.iCalUID
+      ? `uid:${event.iCalUID}|${instanceIdentity(event)}`
+      : `calendar:${record.calendarId}|${event.id}`;
+    const copies = unique.get(identity) ?? [];
+    copies.push(record);
+    unique.set(identity, copies);
+  }
+
+  const result: Array<{ event: CalendarEvent; planner: string | null }> = [];
+  for (const copies of unique.values()) {
+    const organizers = new Set(copies.flatMap(({ event }) => {
+      const owner = PLANNER_CALENDARS.find((calendar) =>
+        calendar.id === event.organizer?.email?.toLowerCase());
+      return owner ? [owner.planner] : [];
+    }));
+    const calendars = new Set(copies.map((record) => record.planner));
+    const planner = organizers.size === 1 ? [...organizers][0]
+      : organizers.size === 0 && calendars.size === 1 ? [...calendars][0]
+      : null;
+    const preferredCopies = planner
+      ? copies.filter((copy) => copy.planner === planner) : copies;
+    const authoritative = [...(preferredCopies.length ? preferredCopies : copies)]
+      .sort((a, b) => (b.event.updated ?? "").localeCompare(a.event.updated ?? "") ||
+        Number(b.event.status === "cancelled") - Number(a.event.status === "cancelled"))[0];
+    const event = authoritative.event;
+    if (event.status !== "confirmed" ||
+        (!isApprovedConsultationTitle(event.summary) &&
+          consultationLikeTitleReason(event.summary) === null)) continue;
+    result.push({ event, planner });
+  }
+  return result;
+}
+
 /** Retain no client names, emails, descriptions, event IDs, or titles in the aggregate. */
 export function summarizeCalendarEvents(
   records: SourcedCalendarEvent[],
@@ -151,13 +218,41 @@ export function summarizeCalendarEvents(
   end: string,
 ): CalendarDayBookings[] {
   const days = new Map<string, CalendarDayBookings>();
+  const initializeDay = (day: string): CalendarDayBookings => ({
+    day, bookings: 0, byPlanner: {}, unattributed: 0,
+    excludedByTitle: {},
+    excludedByTitleUnattributed: {
+      discovery_title: 0,
+      planning_consultation_title: 0,
+      other_consultation_title: 0,
+    },
+  });
   for (const { event, planner } of canonicalConsultations(records)) {
     const day = eventDay(event);
     if (day < start || day >= end) continue;
-    const aggregate = days.get(day) ?? { day, bookings: 0, byPlanner: {}, unattributed: 0 };
+    const aggregate = days.get(day) ?? initializeDay(day);
     aggregate.bookings++;
     if (planner) aggregate.byPlanner[planner] = (aggregate.byPlanner[planner] ?? 0) + 1;
     else aggregate.unattributed++;
+    days.set(day, aggregate);
+  }
+  for (const { event, planner } of canonicalConsultationLikeEvents(records)) {
+    const reason = consultationLikeTitleReason(event.summary);
+    if (!reason) continue;
+    const day = eventDay(event);
+    if (day < start || day >= end) continue;
+    const aggregate = days.get(day) ?? initializeDay(day);
+    if (planner) {
+      const plannerCounts = aggregate.excludedByTitle[planner] ?? {
+        discovery_title: 0,
+        planning_consultation_title: 0,
+        other_consultation_title: 0,
+      };
+      plannerCounts[reason]++;
+      aggregate.excludedByTitle[planner] = plannerCounts;
+    } else {
+      aggregate.excludedByTitleUnattributed[reason]++;
+    }
     days.set(day, aggregate);
   }
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
@@ -168,7 +263,17 @@ export function countCalendarBookings(
   start: string,
   end: string,
 ) {
-  const totals = { bookings: 0, byPlanner: {} as Record<string, number>, unattributed: 0 };
+  const totals = {
+    bookings: 0,
+    byPlanner: {} as Record<string, number>,
+    unattributed: 0,
+    excludedByTitle: {} as Record<string, Record<ConsultationLikeTitleReason, number>>,
+    excludedByTitleUnattributed: {
+      discovery_title: 0,
+      planning_consultation_title: 0,
+      other_consultation_title: 0,
+    },
+  };
   for (const day of history.days) {
     if (day.day < start || day.day >= end) continue;
     totals.bookings += day.bookings;
@@ -176,6 +281,24 @@ export function countCalendarBookings(
     for (const [planner, count] of Object.entries(day.byPlanner)) {
       totals.byPlanner[planner] = (totals.byPlanner[planner] ?? 0) + count;
     }
+    for (const [planner, counts] of Object.entries(day.excludedByTitle)) {
+      const plannerTotals = totals.excludedByTitle[planner] ?? {
+        discovery_title: 0,
+        planning_consultation_title: 0,
+        other_consultation_title: 0,
+      };
+      for (const reason of CONSULTATION_LIKE_TITLE_REASONS) {
+        plannerTotals[reason] += counts[reason] ?? 0;
+      }
+      totals.excludedByTitle[planner] = plannerTotals;
+    }
+    for (const reason of CONSULTATION_LIKE_TITLE_REASONS) {
+      totals.excludedByTitleUnattributed[reason] += day.excludedByTitleUnattributed[reason] ?? 0;
+    }
+  }
+  const attributedBookings = Object.values(totals.byPlanner).reduce((sum, count) => sum + count, 0);
+  if (attributedBookings + totals.unattributed !== totals.bookings) {
+    throw new Error("Calendar booking diagnostics do not reconcile with the recognized total");
   }
   return totals;
 }
@@ -184,47 +307,61 @@ export async function fetchCalendarHistory(
   end: string,
   request: (path: string) => Promise<Response>,
 ): Promise<TallyCalendarHistory> {
-  const records = await Promise.all(PLANNER_CALENDARS.map(async (calendar) => {
+  const records: SourcedCalendarEvent[][] = [];
+  for (const calendar of PLANNER_CALENDARS) {
     const events: SourcedCalendarEvent[] = [];
-    let pageToken: string | undefined;
-    let inspected = 0;
-    let pages = 0;
-    do {
-      const query = new URLSearchParams({
-        timeMin: torontoMidnight(CALENDAR_HISTORY_START),
-        timeMax: torontoMidnight(end),
-        timeZone: "America/Toronto",
-        q: "Complimentary Consultation",
-        singleEvents: "true",
-        orderBy: "startTime",
-        showDeleted: "true",
-        maxResults: String(Math.min(250, MAX_EVENTS_PER_CALENDAR - inspected)),
-        fields: "nextPageToken,items(id,iCalUID,status,summary,start,organizer,recurringEventId,originalStartTime,updated,attendees(email,organizer,resource,responseStatus),attendeesOmitted)",
-      });
-      if (pageToken) query.set("pageToken", pageToken);
-      const response = await request(`/calendar/v3/calendars/${encodeURIComponent(calendar.id)}/events?${query}`);
-      if (!response.ok) throw new Error(`${calendar.planner} calendar sync failed (${response.status}); no partial totals shown`);
-      const body = await response.json() as { items?: CalendarEvent[]; nextPageToken?: string };
-      if (body.items !== undefined && !Array.isArray(body.items)) throw new Error(`${calendar.planner} calendar returned invalid event data`);
-      const pageItems = body.items ?? [];
-      inspected += pageItems.length;
-      pages++;
-      events.push(...pageItems.map((event) => ({
-        planner: calendar.planner, calendarId: calendar.id, event,
-      })));
-      pageToken = body.nextPageToken;
-      if (pageToken && (inspected >= MAX_EVENTS_PER_CALENDAR || pages >= MAX_PAGES_PER_CALENDAR)) {
-        throw new Error(`${calendar.planner} calendar history exceeds the sync limit; refusing incomplete totals`);
-      }
-    } while (pageToken);
-    return events;
-  }));
+    for (const searchTerm of CONSULTATION_SEARCH_TERMS) {
+      let pageToken: string | undefined;
+      let inspected = 0;
+      let pages = 0;
+      do {
+        const query = new URLSearchParams({
+          timeMin: torontoMidnight(CALENDAR_HISTORY_START),
+          timeMax: torontoMidnight(end),
+          timeZone: "America/Toronto",
+          q: searchTerm,
+          singleEvents: "true",
+          orderBy: "startTime",
+          showDeleted: "true",
+          maxResults: String(Math.min(250, MAX_EVENTS_PER_CALENDAR - inspected)),
+          fields: "nextPageToken,items(id,iCalUID,status,summary,start,organizer,recurringEventId,originalStartTime,updated,attendees(email,organizer,resource,responseStatus),attendeesOmitted)",
+        });
+        if (pageToken) query.set("pageToken", pageToken);
+        const response = await request(`/calendar/v3/calendars/${encodeURIComponent(calendar.id)}/events?${query}`);
+        if (!response.ok) throw new Error(`${calendar.planner} calendar sync failed (${response.status}); no partial totals shown`);
+        const body = await response.json() as { items?: CalendarEvent[]; nextPageToken?: string };
+        if (body.items !== undefined && !Array.isArray(body.items)) throw new Error(`${calendar.planner} calendar returned invalid event data`);
+        const pageItems = body.items ?? [];
+        inspected += pageItems.length;
+        pages++;
+        events.push(...pageItems.map((event) => ({
+          planner: calendar.planner, calendarId: calendar.id, event,
+        })));
+        pageToken = body.nextPageToken;
+        if (pageToken && (inspected >= MAX_EVENTS_PER_CALENDAR || pages >= MAX_PAGES_PER_CALENDAR)) {
+          throw new Error(`${calendar.planner} calendar history exceeds the sync limit; refusing incomplete totals`);
+        }
+      } while (pageToken);
+    }
+    records.push(events);
+  }
+  const allRecords = records.flat();
+  const approvedRecords = new Map<string, SourcedCalendarEvent>();
+  for (const record of allRecords) {
+    if (!isApprovedConsultationTitle(record.event.summary)) continue;
+    const key = `${record.calendarId}|${record.event.id}`;
+    const previous = approvedRecords.get(key);
+    if (!previous || (record.event.updated ?? "") > (previous.event.updated ?? "")) {
+      approvedRecords.set(key, record);
+    }
+  }
   return {
     start: CALENDAR_HISTORY_START,
     end,
     verifiedAt: new Date().toISOString(),
-    days: summarizeCalendarEvents(records.flat(), CALENDAR_HISTORY_START, end),
-    records: records.flat(),
+    days: summarizeCalendarEvents(allRecords, CALENDAR_HISTORY_START, end),
+    // Keep client identities only for approved consultation records used by matching.
+    records: [...approvedRecords.values()],
   };
 }
 

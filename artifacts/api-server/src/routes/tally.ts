@@ -12,6 +12,7 @@ import {
 } from "../lib/tally-slack";
 import {
   CALENDAR_HISTORY_START,
+  CONSULTATION_LIKE_TITLE_REASONS,
   countCalendarBookings,
   getTallyCalendarHistory,
   type TallyCalendarHistory,
@@ -63,6 +64,15 @@ function dateLabel(day: string): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC", month: "short", day: "numeric",
   }).format(new Date(`${day}T12:00:00Z`));
+}
+
+function titleExclusionCounts(
+  counts: Record<string, number> | undefined,
+) {
+  return CONSULTATION_LIKE_TITLE_REASONS.map((reason) => ({
+    reason,
+    count: counts?.[reason] ?? 0,
+  }));
 }
 
 async function getDataset(req: Request) {
@@ -159,6 +169,9 @@ async function getDataset(req: Request) {
       preferred,
       assigned,
       bookings,
+      calendarTitleExclusions: calendarTotals
+        ? titleExclusionCounts(calendarTotals.excludedByTitle[planner])
+        : null,
       conversionRate:
         null,
       shareOfBookings: bookings === null || calendarBookings === null ? null
@@ -182,9 +195,22 @@ async function getDataset(req: Request) {
       calendarSourceStatus: calendarHistory ? "live" : "unavailable",
       calendarSourceVerifiedAt: calendarHistory?.verifiedAt ?? null,
       calendarSourceDetail: calendarHistory
-        ? `All four planner calendars synced for ${dateLabel(CALENDAR_HISTORY_START)}–${dateLabel(observationEnd)}, ${observationEnd.slice(0, 4)} (end exclusive). Only confirmed “Complimentary Consultation with …” events; shared events count once. Appointment totals still use the selected reporting window.`
-        : "Live calendar sync unavailable; calendar totals are unavailable, not zero. No historical figures are substituted.",
+        ? `All four planner calendars were fully paginated for ${dateLabel(CALENDAR_HISTORY_START)}–${dateLabel(observationEnd)}, ${observationEnd.slice(0, 4)} (end exclusive). Confirmed “Complimentary Consultation with …” events count as bookings; other confirmed consultation-like titles are diagnostics only. Shared events count once. Appointment totals use the selected reporting window.`
+        : "Calendar coverage is incomplete or unavailable; counts and diagnostics are unavailable, not zero. No partial or historical figures are substituted.",
       calendarUnattributedBookings: calendarTotals?.unattributed ?? null,
+      calendarDiagnostics: calendarTotals ? {
+        recognizedBookings: calendarTotals.bookings,
+        ambiguousAttributionBookings: calendarTotals.unattributed,
+        excludedByTitle: titleExclusionCounts(
+          Object.fromEntries(CONSULTATION_LIKE_TITLE_REASONS.map((reason) => [
+            reason,
+            Object.values(calendarTotals.excludedByTitle)
+              .reduce((sum, counts) => sum + counts[reason], 0) +
+              calendarTotals.excludedByTitleUnattributed[reason],
+          ])),
+        ),
+        excludedByTitleUnattributed: titleExclusionCounts(calendarTotals.excludedByTitleUnattributed),
+      } : null,
       submissions,
       completedSubmissions: intake.completedSubmissions,
       partialSubmissions,
@@ -206,7 +232,7 @@ async function getDataset(req: Request) {
         observationEnd,
         detail: `Observed email-match rate, not all-lead conversion: denominator is completed submissions in this window with one valid client email appearing once in verified ${tallyHistory ? "Tally" : "Slack"} history since Aug 1. Missing emails and repeated emails are excluded; partial submissions ${tallyTotals ? "are shown in intake totals but excluded from this completed-submission match rate" : "are unavailable, not zero"}. Numerator counts each eligible submission once when exactly one non-staff, non-organizer, non-declined client attendee has that email and the confirmed appointment starts on or after the submission. Later appointments through the observation end are included; this association does not establish when the booking was made. No verified match does not mean no booking. Ambiguous or missing attendees are not inferred.`,
       } : null,
-      coverage: `${tallyTotals ? "Completed and partial Tally submissions, deduplicated by submission ID, through the source check." : "Completed notifications only; total and partial-submission coverage unavailable."} ${calendarHistory ? "Only confirmed appointments with the recognized consultation title are counted, by appointment start date; other titles are excluded. Matched completed submissions can include later appointments." : "Calendar coverage unavailable."} EA follow-up status requires separate records.`,
+      coverage: `${tallyTotals ? "Completed and partial Tally submissions, deduplicated by submission ID, through the source check." : "Completed notifications only; total and partial-submission coverage unavailable."} ${calendarHistory ? "Only confirmed appointments with the approved consultation title are counted, by appointment start date. Confirmed discovery, planning-consultation, and other consultation-like titles are shown as excluded-title diagnostics, not bookings. Unattributed recognized bookings are reported separately." : "Calendar coverage is incomplete or unavailable; calendar counts and diagnostics are unavailable, not zero."} EA follow-up status requires separate records.`,
       themes: [],
       preferenceBreakdown,
       historicalDigest: verifiedHistoricalDigest,

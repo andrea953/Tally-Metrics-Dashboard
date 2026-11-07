@@ -184,6 +184,11 @@ components:
           type: string
         calendarUnattributedBookings:
           type: [integer, "null"]
+          description: Confirmed approved-title bookings that could not be assigned to one planner.
+        calendarDiagnostics:
+          oneOf:
+            - $ref: "#/components/schemas/CalendarDiagnostics"
+            - type: "null"
         submissions:
           type: [integer, "null"]
         calendarConversions:
@@ -250,6 +255,7 @@ components:
         - calendarSourceVerifiedAt
         - calendarSourceDetail
         - calendarUnattributedBookings
+        - calendarDiagnostics
         - submissions
         - calendarConversions
         - conversionRate
@@ -400,11 +406,50 @@ components:
           description: Target-assigned forms, including partials when verified. Assignment is distinct from the client's recorded preference.
         bookings:
           type: [integer, "null"]
+        calendarTitleExclusions:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/CalendarTitleExclusionCount"
+            - type: "null"
+          description: Confirmed consultation-like titles excluded from booking totals, attributed to this planner when possible.
         conversionRate:
           type: [number, "null"]
         shareOfBookings:
           type: [number, "null"]
-      required: [planner, preferred, assigned, bookings, conversionRate, shareOfBookings]
+      required: [planner, preferred, assigned, bookings, calendarTitleExclusions, conversionRate, shareOfBookings]
+    CalendarTitleExclusionCount:
+      type: object
+      properties:
+        reason:
+          type: string
+          enum: [discovery_title, planning_consultation_title, other_consultation_title]
+        count:
+          type: integer
+          minimum: 0
+      required: [reason, count]
+    CalendarDiagnostics:
+      type: object
+      properties:
+        recognizedBookings:
+          type: integer
+          minimum: 0
+          description: Must reconcile to attributed planner bookings plus ambiguousAttributionBookings.
+        ambiguousAttributionBookings:
+          type: integer
+          minimum: 0
+          description: Recognized bookings included in the total but not assigned to one planner.
+        excludedByTitle:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalendarTitleExclusionCount"
+          description: Distinct confirmed consultation-like events excluded because their titles do not match the approved booking definition.
+        excludedByTitleUnattributed:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalendarTitleExclusionCount"
+          description: Excluded confirmed consultation-like events whose planner could not be determined.
+      required: [recognizedBookings, ambiguousAttributionBookings, excludedByTitle, excludedByTitleUnattributed]
     FollowUp:
       type: object
       properties:

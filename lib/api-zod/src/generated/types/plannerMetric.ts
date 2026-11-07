@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CalendarTitleExclusionCount } from './calendarTitleExclusionCount';
 
 export interface PlannerMetric {
   planner: string;
@@ -14,6 +15,8 @@ export interface PlannerMetric {
   assigned: number;
   /** @nullable */
   bookings: number | null;
+  /** Confirmed consultation-like titles excluded from booking totals, attributed to this planner when possible. */
+  calendarTitleExclusions: CalendarTitleExclusionCount[] | null;
   /** @nullable */
   conversionRate: number | null;
   /** @nullable */

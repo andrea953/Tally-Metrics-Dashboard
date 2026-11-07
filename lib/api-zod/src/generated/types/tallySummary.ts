@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CalendarDiagnostics } from './calendarDiagnostics';
 import type { HistoricalDigest } from './historicalDigest';
 import type { PreferenceMetric } from './preferenceMetric';
 import type { SubmissionMatching } from './submissionMatching';
@@ -26,8 +27,12 @@ export interface TallySummary {
   /** @nullable */
   calendarSourceVerifiedAt: Date | null;
   calendarSourceDetail: string;
-  /** @nullable */
+  /**
+     * Confirmed approved-title bookings that could not be assigned to one planner.
+     * @nullable
+     */
   calendarUnattributedBookings: number | null;
+  calendarDiagnostics: CalendarDiagnostics | null;
   /** @nullable */
   submissions: number | null;
   /**

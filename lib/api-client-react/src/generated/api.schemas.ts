@@ -46,6 +46,38 @@ export type TallySummaryComparisons = {
   pendingFollowUps: number;
 };
 
+export type CalendarTitleExclusionCountReason = typeof CalendarTitleExclusionCountReason[keyof typeof CalendarTitleExclusionCountReason];
+
+
+export const CalendarTitleExclusionCountReason = {
+  discovery_title: 'discovery_title',
+  planning_consultation_title: 'planning_consultation_title',
+  other_consultation_title: 'other_consultation_title',
+} as const;
+
+export interface CalendarTitleExclusionCount {
+  reason: CalendarTitleExclusionCountReason;
+  /** @minimum 0 */
+  count: number;
+}
+
+export interface CalendarDiagnostics {
+  /**
+     * Must reconcile to attributed planner bookings plus ambiguousAttributionBookings.
+     * @minimum 0
+     */
+  recognizedBookings: number;
+  /**
+     * Recognized bookings included in the total but not assigned to one planner.
+     * @minimum 0
+     */
+  ambiguousAttributionBookings: number;
+  /** Distinct confirmed consultation-like events excluded because their titles do not match the approved booking definition. */
+  excludedByTitle: CalendarTitleExclusionCount[];
+  /** Excluded confirmed consultation-like events whose planner could not be determined. */
+  excludedByTitleUnattributed: CalendarTitleExclusionCount[];
+}
+
 export interface SubmissionMatching {
   eligibleSubmissions: number;
   excludedSubmissions: number;
@@ -116,8 +148,12 @@ export interface TallySummary {
   /** @nullable */
   calendarSourceVerifiedAt: string | null;
   calendarSourceDetail: string;
-  /** @nullable */
+  /**
+     * Confirmed approved-title bookings that could not be assigned to one planner.
+     * @nullable
+     */
   calendarUnattributedBookings: number | null;
+  calendarDiagnostics: CalendarDiagnostics | null;
   /** @nullable */
   submissions: number | null;
   /**
@@ -170,6 +206,8 @@ export interface PlannerMetric {
   assigned: number;
   /** @nullable */
   bookings: number | null;
+  /** Confirmed consultation-like titles excluded from booking totals, attributed to this planner when possible. */
+  calendarTitleExclusions: CalendarTitleExclusionCount[] | null;
   /** @nullable */
   conversionRate: number | null;
   /** @nullable */

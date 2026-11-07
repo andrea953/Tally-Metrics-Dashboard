@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './calendarDiagnostics';
+export * from './calendarTitleExclusionCount';
+export * from './calendarTitleExclusionCountReason';
 export * from './followUp';
 export * from './followUpStatus';
 export * from './getTallyPlannersParams';

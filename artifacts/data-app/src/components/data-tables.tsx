@@ -107,14 +107,19 @@ function BaseTable<T>({ data, columns, loading, title, description }: { data: T[
 }
 
 export function PlannersTable({ data, loading, fullIntakeCoverage = false }: { data: PlannerMetric[]; loading: boolean; fullIntakeCoverage?: boolean }) {
+  const titleExclusion = (planner: PlannerMetric, reason: string) =>
+    planner.calendarTitleExclusions?.find((item) => item.reason === reason)?.count ?? "—";
   const columns: ColumnDef<PlannerMetric>[] = [
     { accessorKey: "planner", header: "Planner", cell: ({ row }) => <span className="font-medium">{row.original.planner}</span> },
     { accessorKey: "preferred", header: "Client-selected" },
     { accessorKey: "assigned", header: "Target assigned" },
     { accessorKey: "bookings", header: "Calendar", cell: ({ row }) => row.original.bookings ?? "—" },
+    { id: "discoveryExcluded", header: "Discovery excluded", cell: ({ row }) => titleExclusion(row.original, "discovery_title") },
+    { id: "planningExcluded", header: "Planning excluded", cell: ({ row }) => titleExclusion(row.original, "planning_consultation_title") },
+    { id: "otherConsultationExcluded", header: "Other consult title excluded", cell: ({ row }) => titleExclusion(row.original, "other_consultation_title") },
     { accessorKey: "shareOfBookings", header: "Booking share", cell: ({ row }) => row.original.shareOfBookings === null ? "—" : formatPercent(row.original.shareOfBookings) },
   ];
-  return <BaseTable data={data} columns={columns} loading={loading} title="Planner intake & recognized bookings" description={`${fullIntakeCoverage ? "Client-selected and target-assigned counts include completed and partial forms." : "Client-selected and target-assigned counts cover completed notifications only; partials unavailable."} A zero client-selected count is not zero assigned leads or overall interest. Calendar counts include only recognized complimentary-consultation titles, by appointment date—not booking-creation date. These are not necessarily the same leads.`} />;
+  return <BaseTable data={data} columns={columns} loading={loading} title="Planner intake & recognized bookings" description={`${fullIntakeCoverage ? "Client-selected and target-assigned counts include completed and partial forms." : "Client-selected and target-assigned counts cover completed notifications only; partials unavailable."} A zero client-selected count is not zero assigned leads or overall interest. Calendar counts include only confirmed events with the approved complimentary-consultation title, by appointment date—not booking-creation date. The excluded columns count confirmed discovery, planning-consultation, and other consultation-like titles; they are diagnostics, not bookings. Shared events count once, and excluded events without a clear planner are included in the dashboard-level unattributed totals.`} />;
 }
 
 export function FollowUpsTable({ data, loading, reportedTotal, reportedAssigned }: { data: FollowUp[]; loading: boolean; reportedTotal: number | null; reportedAssigned: number | null }) {

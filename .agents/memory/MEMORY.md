@@ -2,3 +2,4 @@
 - [Build reconciliation](build-reconciliation.md) — Regenerate API clients and shared declarations after contract merges; stale types can falsely reject valid new fields.
 - [Tally status reporting](tally-status-reporting.md) — Live statuses count distinct submission IDs, not unique people; historical digests remain separate snapshots.
 - [Mockup dependency security](mockup-dependency-security.md) — Prefer native file discovery over reintroducing the unpatched braces dependency chain.
+- [Tally calendar coverage](tally-calendar-coverage.md) — Broad calendar scans and parallel cue searches can hit event caps or rate limits; use bounded, serialized coverage checks.

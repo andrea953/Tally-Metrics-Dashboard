@@ -58,6 +58,16 @@ export const GetTallySummaryQueryParams = zod.object({
   "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
 
+export const getTallySummaryResponseCalendarDiagnosticsOneRecognizedBookingsMin = 0;
+
+export const getTallySummaryResponseCalendarDiagnosticsOneAmbiguousAttributionBookingsMin = 0;
+
+export const getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleItemCountMin = 0;
+
+export const getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleUnattributedItemCountMin = 0;
+
+
+
 export const GetTallySummaryResponse = zod.object({
   "periodLabel": zod.string(),
   "generatedAt": zod.coerce.date(),
@@ -69,7 +79,19 @@ export const GetTallySummaryResponse = zod.object({
   "calendarSourceStatus": zod.enum(['live', 'unavailable']),
   "calendarSourceVerifiedAt": zod.coerce.date().nullable(),
   "calendarSourceDetail": zod.string(),
-  "calendarUnattributedBookings": zod.number().int().nullable(),
+  "calendarUnattributedBookings": zod.number().int().nullable().describe('Confirmed approved-title bookings that could not be assigned to one planner.'),
+  "calendarDiagnostics": zod.union([zod.object({
+  "recognizedBookings": zod.number().int().min(getTallySummaryResponseCalendarDiagnosticsOneRecognizedBookingsMin).describe('Must reconcile to attributed planner bookings plus ambiguousAttributionBookings.'),
+  "ambiguousAttributionBookings": zod.number().int().min(getTallySummaryResponseCalendarDiagnosticsOneAmbiguousAttributionBookingsMin).describe('Recognized bookings included in the total but not assigned to one planner.'),
+  "excludedByTitle": zod.array(zod.object({
+  "reason": zod.enum(['discovery_title', 'planning_consultation_title', 'other_consultation_title']),
+  "count": zod.number().int().min(getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleItemCountMin)
+})).describe('Distinct confirmed consultation-like events excluded because their titles do not match the approved booking definition.'),
+  "excludedByTitleUnattributed": zod.array(zod.object({
+  "reason": zod.enum(['discovery_title', 'planning_consultation_title', 'other_consultation_title']),
+  "count": zod.number().int().min(getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleUnattributedItemCountMin)
+})).describe('Excluded confirmed consultation-like events whose planner could not be determined.')
+}),zod.null()]),
   "submissions": zod.number().int().nullable(),
   "calendarConversions": zod.number().int().nullable().describe('Submissions matched to bookings; unavailable without a verified lead-to-event match.'),
   "conversionRate": zod.number().nullable(),
@@ -164,11 +186,19 @@ export const GetTallyPlannersQueryParams = zod.object({
   "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
 
+export const getTallyPlannersResponseCalendarTitleExclusionsOneItemCountMin = 0;
+
+
+
 export const GetTallyPlannersResponseItem = zod.object({
   "planner": zod.string(),
   "preferred": zod.number().int().describe('Client-selected completed and partial forms with full Tally coverage; completed notifications only with live Slack coverage.'),
   "assigned": zod.number().int().describe('Target-assigned forms, including partials when verified. Assignment is distinct from the client\'s recorded preference.'),
   "bookings": zod.number().int().nullable(),
+  "calendarTitleExclusions": zod.union([zod.array(zod.object({
+  "reason": zod.enum(['discovery_title', 'planning_consultation_title', 'other_consultation_title']),
+  "count": zod.number().int().min(getTallyPlannersResponseCalendarTitleExclusionsOneItemCountMin)
+})),zod.null()]).describe('Confirmed consultation-like titles excluded from booking totals, attributed to this planner when possible.'),
   "conversionRate": zod.number().nullable(),
   "shareOfBookings": zod.number().nullable()
 })

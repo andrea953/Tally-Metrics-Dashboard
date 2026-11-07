@@ -84,6 +84,100 @@ test("reports ambiguous shared planner attribution rather than guessing", () => 
   assert.deepEqual(days[0].byPlanner, {});
 });
 
+test("aggregates excluded consultation-like titles by safe reason without retaining private details", () => {
+  const discovery = record("Andrea", {
+    id: "private-event-id",
+    iCalUID: "private-shared-uid",
+    summary: "Discovery call with Private Client",
+  });
+  const discoveryCopy = record("Shay", {
+    ...discovery.event,
+    id: "private-event-copy",
+    organizer: { email: "andrea@moderncents.ca" },
+  });
+  const planning = record("Jennifer", {
+    id: "planning-event",
+    iCalUID: "planning-event",
+    summary: "Planning consultation",
+    organizer: { email: "jennifer@moderncents.ca" },
+  });
+  const other = record("Vikki", {
+    id: "other-consultation-event",
+    iCalUID: "other-consultation-event",
+    summary: "Consultation follow-up",
+    organizer: { email: "vikki@moderncents.ca" },
+  });
+  const unrelated = record("Andrea", { id: "unrelated-event", iCalUID: "unrelated-event", summary: "Annual review" });
+  const cancelled = record("Andrea", {
+    id: "cancelled-discovery",
+    iCalUID: "cancelled-discovery",
+    summary: "Discovery appointment",
+    status: "cancelled",
+  });
+  const ambiguous = record("Andrea", {
+    id: "unattributed-discovery",
+    iCalUID: "unattributed-discovery",
+    summary: "Discovery session",
+    organizer: { email: "scheduler@example.invalid" },
+  });
+  const ambiguousCopy = record("Shay", {
+    ...ambiguous.event,
+    id: "unattributed-discovery-copy",
+  });
+  const days = summarizeCalendarEvents(
+    [discovery, discoveryCopy, planning, other, unrelated, cancelled, ambiguous, ambiguousCopy],
+    "2026-08-01",
+    "2026-10-12",
+  );
+  const history = { start: "2026-08-01", end: "2026-10-12", days, verifiedAt: "2026-10-08T00:00:00Z" };
+  const totals = countCalendarBookings(history, "2026-10-05", "2026-10-12");
+  assert.equal(totals.bookings, 0);
+  assert.equal(totals.unattributed, 0);
+  assert.deepEqual(totals.excludedByTitle, {
+    Andrea: { discovery_title: 1, planning_consultation_title: 0, other_consultation_title: 0 },
+    Jennifer: { discovery_title: 0, planning_consultation_title: 1, other_consultation_title: 0 },
+    Vikki: { discovery_title: 0, planning_consultation_title: 0, other_consultation_title: 1 },
+  });
+  assert.deepEqual(totals.excludedByTitleUnattributed, {
+    discovery_title: 1,
+    planning_consultation_title: 0,
+    other_consultation_title: 0,
+  });
+  const publicAggregate = JSON.stringify(totals);
+  for (const privateValue of ["Private Client", "private-event-id", "private-shared-uid", "Discovery call"]) {
+    assert(!publicAggregate.includes(privateValue));
+  }
+});
+
+test("recognized unattributed bookings reconcile with total bookings separately from title exclusions", () => {
+  const organizer = { email: "scheduler@example.invalid" };
+  const discovery = record("Andrea", {
+    id: "separate-discovery",
+    iCalUID: "separate-discovery",
+    summary: "Discovery call",
+    organizer,
+  });
+  const discoveryCopy = record("Jennifer", {
+    ...discovery.event,
+    id: "separate-discovery-copy",
+  });
+  const days = summarizeCalendarEvents([
+    record("Andrea", { organizer }),
+    record("Jennifer", { organizer }),
+    discovery,
+    discoveryCopy,
+  ], "2026-08-01", "2026-10-12");
+  const totals = countCalendarBookings(
+    { start: "2026-08-01", end: "2026-10-12", days, verifiedAt: "2026-10-08T00:00:00Z" },
+    "2026-10-05",
+    "2026-10-12",
+  );
+  assert.equal(totals.bookings, 1);
+  assert.equal(totals.unattributed, 1);
+  assert.equal(Object.values(totals.byPlanner).reduce((sum, count) => sum + count, 0) + totals.unattributed, totals.bookings);
+  assert.equal(totals.excludedByTitleUnattributed.discovery_title, 1);
+});
+
 test("uses Toronto dates and inclusive-start/exclusive-end boundaries", () => {
   const days = summarizeCalendarEvents([
     record("Andrea", { id: "before", iCalUID: "before", start: { dateTime: "2026-10-05T01:00:00Z" } }),
@@ -113,13 +207,14 @@ test("follows pagination even after an empty page and scopes every request", asy
     assert.equal(url.searchParams.get("timeMin"), "2026-08-01T04:00:00.000Z");
     assert.equal(url.searchParams.get("timeMax"), "2026-10-12T04:00:00.000Z");
     assert.equal(url.searchParams.get("showDeleted"), "true");
+    assert(["consult", "consultation", "discovery"].includes(url.searchParams.get("q") ?? ""));
     assert(url.searchParams.get("fields")?.includes("attendees("));
     if (path.includes("andrea%40") && !url.searchParams.has("pageToken")) {
       return Response.json({ items: [], nextPageToken: "next-page" });
     }
     return Response.json(path.includes("andrea%40") ? { items: [record("Andrea").event] } : {});
   });
-  assert.equal(paths.length, 5);
+  assert.equal(paths.length, 15);
   assert.equal(history.days[0].bookings, 1);
 });
 
@@ -133,6 +228,29 @@ test("refuses truncated totals when pagination exceeds its safe budget", async (
   await assert.rejects(fetchCalendarHistory("2026-10-12", async () =>
     Response.json({ items: [], nextPageToken: "always-more" }),
   ), /sync limit/);
+});
+
+test("searches consultation title cues but retains matching records only for approved titles", async () => {
+  const history = await fetchCalendarHistory("2026-10-12", async (path) => {
+    const url = new URL(path, "https://www.googleapis.com");
+    if (path.includes("andrea%40")) {
+      const term = url.searchParams.get("q");
+      const items = [
+        ...(term === "consult" || term === "consultation" ? [record("Andrea").event] : []),
+        ...(term === "consult" || term === "discovery"
+          ? [record("Andrea", { id: "discovery-private", iCalUID: "discovery-private", summary: "Discovery call" }).event]
+          : []),
+      ];
+      return Response.json({
+        items,
+      });
+    }
+    return Response.json({});
+  });
+  assert.equal(history.days[0].bookings, 1);
+  assert.equal(history.days[0].excludedByTitle.Andrea.discovery_title, 1);
+  assert.equal(history.records?.length, 1);
+  assert.equal(history.records?.[0].event.summary, "Complimentary Consultation with Andrea");
 });
 
 test("fails explicitly for malformed consultation records", () => {
