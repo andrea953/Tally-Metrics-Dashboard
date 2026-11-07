@@ -1,3 +1,4 @@
 - [Tally dashboard data integrity](tally-dashboard-data-integrity.md) — Show only source-verified metrics and names; leave omitted details explicitly unavailable.
 - [Build reconciliation](build-reconciliation.md) — Regenerate API clients and shared declarations after contract merges; stale types can falsely reject valid new fields.
 - [Tally status reporting](tally-status-reporting.md) — Live statuses count distinct submission IDs, not unique people; historical digests remain separate snapshots.
+- [Mockup dependency security](mockup-dependency-security.md) — Prefer native file discovery over reintroducing the unpatched braces dependency chain.
