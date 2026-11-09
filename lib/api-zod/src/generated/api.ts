@@ -14,26 +14,26 @@ import * as zod from 'zod';
  */
 export const GetTallyHistoricalDigestResponse = zod.object({
   "periodLabel": zod.string(),
-  "submissions": zod.number().int(),
-  "completedSubmissions": zod.number().int(),
-  "partialSubmissions": zod.number().int(),
-  "calendarBookings": zod.number().int(),
+  "submissions": zod.int(),
+  "completedSubmissions": zod.int(),
+  "partialSubmissions": zod.int(),
+  "calendarBookings": zod.int(),
   "conversionRate": zod.number(),
-  "unmatchedSubmissions": zod.number().int(),
-  "pendingFollowUps": zod.number().int(),
-  "followUpsAssigned": zod.number().int(),
-  "assignmentCalendarMismatches": zod.number().int(),
+  "unmatchedSubmissions": zod.int(),
+  "pendingFollowUps": zod.int(),
+  "followUpsAssigned": zod.int(),
+  "assignmentCalendarMismatches": zod.int(),
   "preferences": zod.array(zod.object({
   "preference": zod.string(),
-  "leads": zod.number().int(),
-  "completed": zod.number().int(),
-  "partial": zod.number().int(),
-  "booked": zod.number().int()
+  "leads": zod.int(),
+  "completed": zod.int(),
+  "partial": zod.int(),
+  "booked": zod.int()
 })),
   "assignments": zod.array(zod.object({
   "planner": zod.string(),
-  "assigned": zod.number().int(),
-  "bookings": zod.number().int().nullable()
+  "assigned": zod.int(),
+  "bookings": zod.int().nullable()
 })),
   "themes": zod.array(zod.string())
 })
@@ -79,72 +79,72 @@ export const GetTallySummaryResponse = zod.object({
   "calendarSourceStatus": zod.enum(['live', 'unavailable']),
   "calendarSourceVerifiedAt": zod.coerce.date().nullable(),
   "calendarSourceDetail": zod.string(),
-  "calendarUnattributedBookings": zod.number().int().nullable().describe('Confirmed approved-title bookings that could not be assigned to one planner.'),
+  "calendarUnattributedBookings": zod.int().nullable().describe('Confirmed approved-title bookings that could not be assigned to one planner.'),
   "calendarDiagnostics": zod.union([zod.object({
-  "recognizedBookings": zod.number().int().min(getTallySummaryResponseCalendarDiagnosticsOneRecognizedBookingsMin).describe('Must reconcile to attributed planner bookings plus ambiguousAttributionBookings.'),
-  "ambiguousAttributionBookings": zod.number().int().min(getTallySummaryResponseCalendarDiagnosticsOneAmbiguousAttributionBookingsMin).describe('Recognized bookings included in the total but not assigned to one planner.'),
+  "recognizedBookings": zod.int().min(getTallySummaryResponseCalendarDiagnosticsOneRecognizedBookingsMin).describe('Must reconcile to attributed planner bookings plus ambiguousAttributionBookings.'),
+  "ambiguousAttributionBookings": zod.int().min(getTallySummaryResponseCalendarDiagnosticsOneAmbiguousAttributionBookingsMin).describe('Recognized bookings included in the total but not assigned to one planner.'),
   "excludedByTitle": zod.array(zod.object({
   "reason": zod.enum(['discovery_title', 'planning_consultation_title', 'other_consultation_title']),
-  "count": zod.number().int().min(getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleItemCountMin)
+  "count": zod.int().min(getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleItemCountMin)
 })).describe('Distinct confirmed consultation-like events excluded because their titles do not match the approved booking definition.'),
   "excludedByTitleUnattributed": zod.array(zod.object({
   "reason": zod.enum(['discovery_title', 'planning_consultation_title', 'other_consultation_title']),
-  "count": zod.number().int().min(getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleUnattributedItemCountMin)
+  "count": zod.int().min(getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleUnattributedItemCountMin)
 })).describe('Excluded confirmed consultation-like events whose planner could not be determined.')
 }),zod.null()]),
-  "submissions": zod.number().int().nullable(),
-  "calendarConversions": zod.number().int().nullable().describe('Submissions matched to bookings; unavailable without a verified lead-to-event match.'),
+  "submissions": zod.int().nullable(),
+  "calendarConversions": zod.int().nullable().describe('Submissions matched to bookings; unavailable without a verified lead-to-event match.'),
   "conversionRate": zod.number().nullable(),
-  "assignedBookings": zod.number().int().nullable().describe('Confirmed consultation appointments starting within the selected window, deduplicated across planner calendars.'),
+  "assignedBookings": zod.int().nullable().describe('Confirmed consultation appointments starting within the selected window, deduplicated across planner calendars.'),
   "bookingRate": zod.number().nullable(),
-  "pendingFollowUps": zod.number().int().nullable(),
-  "completedSubmissions": zod.number().int(),
-  "partialSubmissions": zod.number().int().nullable(),
-  "unmatchedSubmissions": zod.number().int().nullable(),
-  "assignmentCalendarMismatches": zod.number().int().nullable(),
-  "followUpsAssigned": zod.number().int().nullable(),
+  "pendingFollowUps": zod.int().nullable(),
+  "completedSubmissions": zod.int(),
+  "partialSubmissions": zod.int().nullable(),
+  "unmatchedSubmissions": zod.int().nullable(),
+  "assignmentCalendarMismatches": zod.int().nullable(),
+  "followUpsAssigned": zod.int().nullable(),
   "coverage": zod.string(),
   "matching": zod.union([zod.object({
-  "eligibleSubmissions": zod.number().int(),
-  "excludedSubmissions": zod.number().int(),
-  "matchedSubmissions": zod.number().int().nullable(),
-  "withoutVerifiedMatch": zod.number().int().nullable(),
-  "missingIdentityEvents": zod.number().int(),
-  "ambiguousIdentityEvents": zod.number().int(),
+  "eligibleSubmissions": zod.int(),
+  "excludedSubmissions": zod.int(),
+  "matchedSubmissions": zod.int().nullable(),
+  "withoutVerifiedMatch": zod.int().nullable(),
+  "missingIdentityEvents": zod.int(),
+  "ambiguousIdentityEvents": zod.int(),
   "observationEnd": zod.string(),
   "detail": zod.string()
 }),zod.null()]),
   "themes": zod.array(zod.string()),
   "preferenceBreakdown": zod.array(zod.object({
   "preference": zod.string(),
-  "leads": zod.number().int().nullable(),
-  "completed": zod.number().int(),
-  "partial": zod.number().int().nullable(),
-  "booked": zod.number().int().nullable(),
-  "matchEligible": zod.number().int().nullable()
+  "leads": zod.int().nullable(),
+  "completed": zod.int(),
+  "partial": zod.int().nullable(),
+  "booked": zod.int().nullable(),
+  "matchEligible": zod.int().nullable()
 })),
   "historicalDigest": zod.union([zod.object({
   "periodLabel": zod.string(),
-  "submissions": zod.number().int(),
-  "completedSubmissions": zod.number().int(),
-  "partialSubmissions": zod.number().int(),
-  "calendarBookings": zod.number().int(),
+  "submissions": zod.int(),
+  "completedSubmissions": zod.int(),
+  "partialSubmissions": zod.int(),
+  "calendarBookings": zod.int(),
   "conversionRate": zod.number(),
-  "unmatchedSubmissions": zod.number().int(),
-  "pendingFollowUps": zod.number().int(),
-  "followUpsAssigned": zod.number().int(),
-  "assignmentCalendarMismatches": zod.number().int(),
+  "unmatchedSubmissions": zod.int(),
+  "pendingFollowUps": zod.int(),
+  "followUpsAssigned": zod.int(),
+  "assignmentCalendarMismatches": zod.int(),
   "preferences": zod.array(zod.object({
   "preference": zod.string(),
-  "leads": zod.number().int(),
-  "completed": zod.number().int(),
-  "partial": zod.number().int(),
-  "booked": zod.number().int()
+  "leads": zod.int(),
+  "completed": zod.int(),
+  "partial": zod.int(),
+  "booked": zod.int()
 })),
   "assignments": zod.array(zod.object({
   "planner": zod.string(),
-  "assigned": zod.number().int(),
-  "bookings": zod.number().int().nullable()
+  "assigned": zod.int(),
+  "bookings": zod.int().nullable()
 })),
   "themes": zod.array(zod.string())
 }),zod.null()]),
@@ -169,9 +169,9 @@ export const GetTallyTrendsQueryParams = zod.object({
 
 export const GetTallyTrendsResponseItem = zod.object({
   "week": zod.string(),
-  "submissions": zod.number().int(),
-  "calendarConversions": zod.number().int().nullable(),
-  "assignedBookings": zod.number().int().nullable()
+  "submissions": zod.int(),
+  "calendarConversions": zod.int().nullable(),
+  "assignedBookings": zod.int().nullable()
 })
 export const GetTallyTrendsResponse = zod.array(GetTallyTrendsResponseItem)
 
@@ -192,12 +192,12 @@ export const getTallyPlannersResponseCalendarTitleExclusionsOneItemCountMin = 0;
 
 export const GetTallyPlannersResponseItem = zod.object({
   "planner": zod.string(),
-  "preferred": zod.number().int().describe('Client-selected completed and partial forms with full Tally coverage; completed notifications only with live Slack coverage.'),
-  "assigned": zod.number().int().describe('Target-assigned forms, including partials when verified. Assignment is distinct from the client\'s recorded preference.'),
-  "bookings": zod.number().int().nullable(),
+  "preferred": zod.int().describe('Client-selected completed and partial forms with full Tally coverage; completed notifications only with live Slack coverage.'),
+  "assigned": zod.int().describe('Target-assigned forms, including partials when verified. Assignment is distinct from the client\'s recorded preference.'),
+  "bookings": zod.int().nullable(),
   "calendarTitleExclusions": zod.union([zod.array(zod.object({
   "reason": zod.enum(['discovery_title', 'planning_consultation_title', 'other_consultation_title']),
-  "count": zod.number().int().min(getTallyPlannersResponseCalendarTitleExclusionsOneItemCountMin)
+  "count": zod.int().min(getTallyPlannersResponseCalendarTitleExclusionsOneItemCountMin)
 })),zod.null()]).describe('Confirmed consultation-like titles excluded from booking totals, attributed to this planner when possible.'),
   "conversionRate": zod.number().nullable(),
   "shareOfBookings": zod.number().nullable()

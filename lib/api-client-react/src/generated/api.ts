@@ -9,8 +9,13 @@ import {
   useQuery
 } from '@tanstack/react-query';
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
+  QueryClient,
   QueryFunction,
   QueryKey,
+  UndefinedInitialDataOptions,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
@@ -89,7 +94,7 @@ export const getGetTallyHistoricalDigestQueryKey = () => {
     }
 
 
-export const getGetTallyHistoricalDigestQueryOptions = <TData = Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTallyHistoricalDigestQueryOptions = <TData = Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -104,25 +109,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetTallyHistoricalDigestQueryResult = NonNullable<Awaited<ReturnType<typeof getTallyHistoricalDigest>>>
 export type GetTallyHistoricalDigestQueryError = ErrorType<unknown>
 
 
+export function useGetTallyHistoricalDigest<TData = Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallyHistoricalDigest>>,
+          TError,
+          Awaited<ReturnType<typeof getTallyHistoricalDigest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallyHistoricalDigest<TData = Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallyHistoricalDigest>>,
+          TError,
+          Awaited<ReturnType<typeof getTallyHistoricalDigest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallyHistoricalDigest<TData = Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get the archived September 7–14 reference
  */
 
 export function useGetTallyHistoricalDigest<TData = Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyHistoricalDigest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetTallyHistoricalDigestQueryOptions(options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -167,7 +196,7 @@ export const getHealthCheckQueryKey = () => {
     }
 
 
-export const getHealthCheckQueryOptions = <TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getHealthCheckQueryOptions = <TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -182,25 +211,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type HealthCheckQueryResult = NonNullable<Awaited<ReturnType<typeof healthCheck>>>
 export type HealthCheckQueryError = ErrorType<unknown>
 
 
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthCheck>>,
+          TError,
+          Awaited<ReturnType<typeof healthCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof healthCheck>>,
+          TError,
+          Awaited<ReturnType<typeof healthCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Health check
  */
 
 export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthCheck>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getHealthCheckQueryOptions(options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -251,7 +304,7 @@ export const getGetTallySummaryQueryKey = (params?: GetTallySummaryParams,) => {
     }
 
 
-export const getGetTallySummaryQueryOptions = <TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<LiveSourceError>>(params?: GetTallySummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTallySummaryQueryOptions = <TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<LiveSourceError>>(params?: GetTallySummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -266,25 +319,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetTallySummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getTallySummary>>>
 export type GetTallySummaryQueryError = ErrorType<LiveSourceError>
 
 
+export function useGetTallySummary<TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<LiveSourceError>>(
+ params: undefined |  GetTallySummaryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallySummary>>,
+          TError,
+          Awaited<ReturnType<typeof getTallySummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallySummary<TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<LiveSourceError>>(
+ params?: GetTallySummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallySummary>>,
+          TError,
+          Awaited<ReturnType<typeof getTallySummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallySummary<TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<LiveSourceError>>(
+ params?: GetTallySummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get the latest Tally check summary
  */
 
 export function useGetTallySummary<TData = Awaited<ReturnType<typeof getTallySummary>>, TError = ErrorType<LiveSourceError>>(
- params?: GetTallySummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+ params?: GetTallySummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySummary>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetTallySummaryQueryOptions(params,options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -335,7 +412,7 @@ export const getGetTallyTrendsQueryKey = (params?: GetTallyTrendsParams,) => {
     }
 
 
-export const getGetTallyTrendsQueryOptions = <TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<LiveSourceError>>(params?: GetTallyTrendsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTallyTrendsQueryOptions = <TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<LiveSourceError>>(params?: GetTallyTrendsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -350,25 +427,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetTallyTrendsQueryResult = NonNullable<Awaited<ReturnType<typeof getTallyTrends>>>
 export type GetTallyTrendsQueryError = ErrorType<LiveSourceError>
 
 
+export function useGetTallyTrends<TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<LiveSourceError>>(
+ params: undefined |  GetTallyTrendsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallyTrends>>,
+          TError,
+          Awaited<ReturnType<typeof getTallyTrends>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallyTrends<TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<LiveSourceError>>(
+ params?: GetTallyTrendsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallyTrends>>,
+          TError,
+          Awaited<ReturnType<typeof getTallyTrends>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallyTrends<TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<LiveSourceError>>(
+ params?: GetTallyTrendsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get weekly Tally check trends
  */
 
 export function useGetTallyTrends<TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<LiveSourceError>>(
- params?: GetTallyTrendsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+ params?: GetTallyTrendsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyTrends>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetTallyTrendsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -419,7 +520,7 @@ export const getGetTallyPlannersQueryKey = (params?: GetTallyPlannersParams,) =>
     }
 
 
-export const getGetTallyPlannersQueryOptions = <TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<LiveSourceError>>(params?: GetTallyPlannersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTallyPlannersQueryOptions = <TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<LiveSourceError>>(params?: GetTallyPlannersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -434,25 +535,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetTallyPlannersQueryResult = NonNullable<Awaited<ReturnType<typeof getTallyPlanners>>>
 export type GetTallyPlannersQueryError = ErrorType<LiveSourceError>
 
 
+export function useGetTallyPlanners<TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<LiveSourceError>>(
+ params: undefined |  GetTallyPlannersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallyPlanners>>,
+          TError,
+          Awaited<ReturnType<typeof getTallyPlanners>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallyPlanners<TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<LiveSourceError>>(
+ params?: GetTallyPlannersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallyPlanners>>,
+          TError,
+          Awaited<ReturnType<typeof getTallyPlanners>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallyPlanners<TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<LiveSourceError>>(
+ params?: GetTallyPlannersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get planner assignment and booking breakdown
  */
 
 export function useGetTallyPlanners<TData = Awaited<ReturnType<typeof getTallyPlanners>>, TError = ErrorType<LiveSourceError>>(
- params?: GetTallyPlannersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+ params?: GetTallyPlannersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyPlanners>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetTallyPlannersQueryOptions(params,options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -496,7 +621,7 @@ export const getGetTallyFollowUpsQueryKey = () => {
     }
 
 
-export const getGetTallyFollowUpsQueryOptions = <TData = Awaited<ReturnType<typeof getTallyFollowUps>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyFollowUps>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetTallyFollowUpsQueryOptions = <TData = Awaited<ReturnType<typeof getTallyFollowUps>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyFollowUps>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -511,25 +636,49 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallyFollowUps>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallyFollowUps>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type GetTallyFollowUpsQueryResult = NonNullable<Awaited<ReturnType<typeof getTallyFollowUps>>>
 export type GetTallyFollowUpsQueryError = ErrorType<unknown>
 
 
+export function useGetTallyFollowUps<TData = Awaited<ReturnType<typeof getTallyFollowUps>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyFollowUps>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallyFollowUps>>,
+          TError,
+          Awaited<ReturnType<typeof getTallyFollowUps>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallyFollowUps<TData = Awaited<ReturnType<typeof getTallyFollowUps>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyFollowUps>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallyFollowUps>>,
+          TError,
+          Awaited<ReturnType<typeof getTallyFollowUps>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallyFollowUps<TData = Awaited<ReturnType<typeof getTallyFollowUps>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyFollowUps>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get the latest EA follow-up list
  */
 
 export function useGetTallyFollowUps<TData = Awaited<ReturnType<typeof getTallyFollowUps>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTallyFollowUps>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallyFollowUps>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetTallyFollowUpsQueryOptions(options)
 
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

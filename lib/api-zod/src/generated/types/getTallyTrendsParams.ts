@@ -9,12 +9,8 @@ import type { RefreshTokenParameter } from './refreshTokenParameter';
 import type { ReportingRangeParameter } from './reportingRangeParameter';
 
 export type GetTallyTrendsParams = {
-/**
- * Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.
- */
-range?: ReportingRangeParameter;
-/**
- * Unique value used to request a fresh source read
- */
-refresh?: RefreshTokenParameter;
+  /** Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check. */
+  range?: ReportingRangeParameter;
+  /** Unique value used to request a fresh source read */
+  refresh?: RefreshTokenParameter;
 };
