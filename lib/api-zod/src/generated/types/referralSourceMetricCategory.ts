@@ -19,6 +19,8 @@ export const ReferralSourceMetricCategory = {
   Media: 'Media',
   FPAC: 'FPAC',
   Other_website_redirect: 'Other website redirect',
+  Multiple_sources: 'Multiple sources',
+  Needs_review: 'Needs review',
   Other: 'Other',
   Not_specified: 'Not specified',
 } as const;

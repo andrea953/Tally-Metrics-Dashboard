@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   categorizeReferralSource,
   reportingWindow,
+  sanitizeReferralSourceForReview,
   summarizeCompletedIntake,
+  summarizeReferralSourceReview,
   summarizeReferralSources,
   type ReferralSourceCategory,
 } from "./tally-reporting";
@@ -56,9 +58,17 @@ test("categorizes referral-source phrases without returning raw answers", () => 
   assert.equal(categorizeReferralSource("podcast article"), "Media");
   assert.equal(categorizeReferralSource("FPAC"), "FPAC");
   assert.equal(categorizeReferralSource("https://another-website.example"), "Other website redirect");
-  assert.equal(categorizeReferralSource("A person not in the category rules"), "Other");
-  assert.equal(categorizeReferralSource("Google and Facebook"), "Other");
+  assert.equal(categorizeReferralSource("A person not in the category rules"), "Needs review");
+  assert.equal(categorizeReferralSource("Google and Facebook"), "Multiple sources");
+  assert.equal(categorizeReferralSource("Other"), "Other");
   assert.equal(categorizeReferralSource("  "), "Not specified");
+});
+
+test("review text removes contact details and keeps URLs non-clickable", () => {
+  assert.equal(
+    sanitizeReferralSourceForReview("Found us at https://example.com/private?token=secret; jane@example.com; 416-555-0199"),
+    "Found us at example.com; [email omitted]; [phone omitted]",
+  );
 });
 
 test("counts one selected source category per unique submission", () => {
@@ -79,4 +89,27 @@ test("counts one selected source category per unique submission", () => {
   assert.deepEqual(result.map(({ category }) => category), [
     "Referral", "Google search/internet search", "Other", "Not specified",
   ]);
+});
+
+test("review list includes only mixed or uncategorized submissions, newest first, and caps results", () => {
+  const base = (id: string, index: number, category: ReferralSourceCategory) => ({
+    id,
+    submittedAt: new Date(Date.UTC(2026, 9, 1, index)).toISOString(),
+    completed: index % 2 === 0,
+    preference: "Andrea",
+    assignment: "Vikki",
+    referralSource: category,
+    referralSourceAnswer: `Answer ${index}`,
+  });
+  const result = summarizeReferralSourceReview([
+    base("old", 1, "Multiple sources"),
+    base("current", 2, "Needs review"),
+    base("ordinary", 3, "Referral"),
+    ...Array.from({ length: 21 }, (_, index) => base(`extra-${index}`, index + 4, "Needs review")),
+  ]);
+  assert.equal(result.total, 23);
+  assert.equal(result.truncated, true);
+  assert.equal(result.records.length, 20);
+  assert.equal(result.records[0].id, "extra-20");
+  assert(!result.records.some(record => record.id === "ordinary"));
 });

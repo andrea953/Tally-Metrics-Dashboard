@@ -154,6 +154,8 @@ export const ReferralSourceMetricCategory = {
   Media: 'Media',
   FPAC: 'FPAC',
   Other_website_redirect: 'Other website redirect',
+  Multiple_sources: 'Multiple sources',
+  Needs_review: 'Needs review',
   Other: 'Other',
   Not_specified: 'Not specified',
 } as const;
@@ -162,6 +164,33 @@ export interface ReferralSourceMetric {
   category: ReferralSourceMetricCategory;
   /** @minimum 0 */
   submissions: number;
+}
+
+export type ReferralSourceReviewItemCategory = typeof ReferralSourceReviewItemCategory[keyof typeof ReferralSourceReviewItemCategory];
+
+
+export const ReferralSourceReviewItemCategory = {
+  Multiple_sources: 'Multiple sources',
+  Needs_review: 'Needs review',
+} as const;
+
+export interface ReferralSourceReviewItem {
+  /** @maxLength 100 */
+  id: string;
+  submittedAt: string;
+  completed: boolean;
+  preference: string;
+  assignment: string;
+  category: ReferralSourceReviewItemCategory;
+  /** @maxLength 400 */
+  answer: string;
+}
+
+export interface ReferralSourceReview {
+  /** @minimum 0 */
+  total: number;
+  truncated: boolean;
+  records: ReferralSourceReviewItem[];
 }
 
 export interface PreferenceMetric {
@@ -259,6 +288,8 @@ export interface TallySummary {
   themes: string[];
   /** Rule-based broad categories derived from the exact Referral source Tally field; null when full Tally history is unavailable. */
   referralSources: ReferralSourceMetric[] | null;
+  /** Latest mixed or uncategorized referral answers for signed-in team review; null when full Tally history is unavailable. */
+  referralSourceReview: ReferralSourceReview | null;
   preferenceBreakdown: PreferenceMetric[];
   historicalDigest: HistoricalDigest | null;
   comparisons?: TallySummaryComparisons;

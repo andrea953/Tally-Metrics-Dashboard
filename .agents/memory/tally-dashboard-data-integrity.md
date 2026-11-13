@@ -38,3 +38,9 @@ Use an observed email-match rate for verified completed-submission coverage, not
 **Why:** Slack contains completed notification records but does not establish partial-intake coverage, and some consultation events have multiple external attendees. A precise-looking percentage must not imply coverage of these missing or ambiguous records.
 
 **How to apply:** Explain the eligible denominator, exclusions, and calendar observation end alongside results. Treat “no verified match” as an observation, not a confirmed failure to book. Preserve separately dated historical digest metrics and appointment-date totals.
+
+Show mixed or uncategorized referral answers only in the authenticated team review list. Redact email addresses and phone-like values, do not make submitted URLs clickable or fetch them, and never log the raw answer.
+
+**Why:** The user chose a review list after being told referral text may contain personal details.
+
+**How to apply:** Keep review data behind team authentication, include only the referral answer and the minimum submission context needed to inspect it, and render untrusted text through normal escaped UI components.

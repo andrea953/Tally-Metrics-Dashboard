@@ -91,6 +91,30 @@ test("fetches every page and joins answers without leaking partials into complet
   assert.equal(countTallyRecords(history, "2026-10-07", "2026-10-08")?.partial, 0);
 });
 
+test("stores sanitized referral text only for mixed or uncategorized answers", async () => {
+  const mixed = {
+    ...complete,
+    responses: [
+      ...complete.responses.filter(response => response.questionId !== "referral"),
+      { questionId: "referral", answer: "Google and Facebook; jane@example.com; 416-555-0199" },
+    ],
+  };
+  const history = await fetchTallySource(async () => Response.json({
+    ...page,
+    totalNumberOfSubmissionsPerFilter: { all: 1, completed: 1, partial: 0 },
+    submissions: [mixed],
+  }), now);
+  assert.equal(history.records[0].referralSource, "Multiple sources");
+  assert.equal(history.records[0].referralSourceAnswer, "Google and Facebook; [email omitted]; [phone omitted]");
+  const specific = await fetchTallySource(async () => Response.json({
+    ...page,
+    totalNumberOfSubmissionsPerFilter: { all: 1, completed: 1, partial: 0 },
+    submissions: [complete],
+  }), now);
+  assert.equal(specific.records[0].referralSource, "AOP.ca");
+  assert.equal(specific.records[0].referralSourceAnswer, undefined);
+});
+
 test("zero partials are valid only after full verification; empty and partial-only weeks work", async () => {
   const completedOnly = await fetchTallySource(async () => Response.json({
     ...page, submissions: [complete],

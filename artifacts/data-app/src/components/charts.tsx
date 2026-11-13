@@ -15,6 +15,8 @@ const REFERRAL_SOURCE_COLORS: Record<ReferralSourceMetric["category"], string> =
   Media: "#DB2777",
   FPAC: "#D946EF",
   "Other website redirect": "#22D3EE",
+  "Multiple sources": "#F43F5E",
+  "Needs review": "#A3E635",
   Other: "#FB7185",
   "Not specified": "#C084FC",
 };
@@ -138,7 +140,7 @@ export function ReferralSourceChart({
           </div>
         )}
         <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
-          Rule-based grouping of free-text answers. Each submission is counted once; unclear or mixed-source answers are “Other” and blanks are “Not specified”.
+          Rule-based grouping counts each submission once. Mixed answers are separated, uncategorized answers appear in the review list, and blanks are “Not specified”.
         </p>
       </CardContent>
     </Card>

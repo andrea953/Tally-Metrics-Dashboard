@@ -38,6 +38,24 @@ function formatCheckedDate(value: string) {
   }).format(date);
 }
 
+function getRequestedSubmissionId() {
+  if (typeof window === "undefined") return null;
+  const id = new URLSearchParams(window.location.search).get("submission");
+  return id && id.length <= 100 && !/[\u0000-\u001f\u007f]/.test(id) ? id : null;
+}
+
+function setRequestedSubmissionId(id: string | null) {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (id) url.searchParams.set("submission", id);
+  else url.searchParams.delete("submission");
+  window.history.replaceState(
+    window.history.state,
+    "",
+    `${url.pathname}${url.search}${url.hash}`,
+  );
+}
+
 function bookingStatusLabel(status: string) {
   switch (status) {
     case "verified_booked": return "Meeting matched";
@@ -75,7 +93,7 @@ export default function Submissions() {
   const { signOut } = useClerk();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(getRequestedSubmissionId);
   const params = { status: "all" as const, page };
   const requestId = selectedId ? encodeURIComponent(selectedId) : "";
   const listQuery = useGetTallySubmissions(params, {
@@ -99,6 +117,7 @@ export default function Submissions() {
   const closeDetail = () => {
     if (selectedId) queryClient.removeQueries({ queryKey: getGetTallySubmissionQueryKey(encodeURIComponent(selectedId)), exact: true });
     setSelectedId(null);
+    setRequestedSubmissionId(null);
   };
 
   const records = listQuery.data?.records ?? [];
@@ -183,7 +202,10 @@ export default function Submissions() {
                         aria-controls={active ? "submission-detail" : undefined}
                         onClick={() => {
                           if (active) closeDetail();
-                          else setSelectedId(record.id);
+                          else {
+                            setSelectedId(record.id);
+                            setRequestedSubmissionId(record.id);
+                          }
                         }}
                         className={`focus-ring grid w-full grid-cols-1 gap-2 rounded-xl border px-4 py-3.5 text-left transition-colors sm:grid-cols-[0.95fr_0.7fr_1.15fr_1fr_1fr_24px] sm:items-center sm:gap-3 ${active ? "border-primary/55 bg-primary/[0.045]" : "border-border bg-card hover:border-primary/40 hover:bg-card"}`}
                         data-testid={`button-open-submission-${record.id}`}

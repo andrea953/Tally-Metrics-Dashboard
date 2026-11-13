@@ -14,17 +14,30 @@ export const REFERRAL_SOURCE_CATEGORIES = [
   "Media",
   "FPAC",
   "Other website redirect",
+  "Multiple sources",
+  "Needs review",
   "Other",
   "Not specified",
 ] as const;
 
 export type ReferralSourceCategory = typeof REFERRAL_SOURCE_CATEGORIES[number];
+export type ReferralSourceReviewCategory = Extract<ReferralSourceCategory, "Multiple sources" | "Needs review">;
 export type ReferralSourceMetric = {
   category: ReferralSourceCategory;
   submissions: number;
 };
+export type ReferralSourceReviewItem = {
+  id: string;
+  submittedAt: string;
+  completed: boolean;
+  preference: string;
+  assignment: string;
+  category: ReferralSourceReviewCategory;
+  answer: string;
+};
 
-const REFERRAL_SOURCE_RULES: Array<[Exclude<ReferralSourceCategory, "Other" | "Not specified">, RegExp]> = [
+const REFERRAL_SOURCE_RULES: Array<[Exclude<ReferralSourceCategory,
+  "Multiple sources" | "Needs review" | "Other" | "Not specified">, RegExp]> = [
   ["AOP.ca", /\baop(?:\.ca)?\b/],
   ["Reddit", /\breddit\b/],
   ["Facebook (forum)", /\bfacebook\b/],
@@ -51,10 +64,32 @@ export function categorizeReferralSource(value: unknown): ReferralSourceCategory
   const matched = REFERRAL_SOURCE_RULES
     .filter(([, pattern]) => pattern.test(normalized))
     .map(([category]) => category);
-  if (matched.length > 1) return "Other";
+  if (matched.length > 1) return "Multiple sources";
   if (matched.length === 1) return matched[0];
   if (OTHER_WEBSITE_REDIRECT_RULE.test(normalized)) return "Other website redirect";
-  return "Other";
+  if (/^(?:other(?: source)?|something else)[.!]?$/i.test(normalized)) return "Other";
+  return "Needs review";
+}
+
+/** Prepare only referral text for the authenticated review list; never create links or retain contact details. */
+export function sanitizeReferralSourceForReview(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const safe = value
+    .normalize("NFKC")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/https?:\/\/[^\s,;]+/gi, (match) => {
+      try {
+        return new URL(match).hostname || "[link omitted]";
+      } catch {
+        return "[link omitted]";
+      }
+    })
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email omitted]")
+    .replace(/\+?\d[\d().\s-]{7,}\d/g, "[phone omitted]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 400);
+  return safe || undefined;
 }
 
 /** Aggregate distinct Tally submissions for the exact free-text form field. */
@@ -73,6 +108,44 @@ export function summarizeReferralSources(
     .map(([category, submissions]) => ({ category, submissions }))
     .sort((a, b) => b.submissions - a.submissions ||
       REFERRAL_SOURCE_CATEGORIES.indexOf(a.category) - REFERRAL_SOURCE_CATEGORIES.indexOf(b.category));
+}
+
+/** Return a bounded, newest-first list of only mixed or uncategorized source answers. */
+export function summarizeReferralSourceReview(
+  records: Array<{
+    id: string;
+    submittedAt: string;
+    completed: boolean;
+    preference: string;
+    assignment: string;
+    referralSource: ReferralSourceCategory;
+    referralSourceAnswer?: string;
+  }>,
+  limit = 20,
+) {
+  const reviewRecords = records
+    .filter((record): record is typeof record & {
+      referralSource: ReferralSourceReviewCategory;
+      referralSourceAnswer: string;
+    } =>
+      (record.referralSource === "Multiple sources" || record.referralSource === "Needs review") &&
+      typeof record.referralSourceAnswer === "string" &&
+      record.referralSourceAnswer.length > 0,
+    )
+    .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+  return {
+    total: reviewRecords.length,
+    truncated: reviewRecords.length > limit,
+    records: reviewRecords.slice(0, limit).map((record): ReferralSourceReviewItem => ({
+      id: record.id,
+      submittedAt: record.submittedAt,
+      completed: record.completed,
+      preference: record.preference,
+      assignment: record.assignment,
+      category: record.referralSource,
+      answer: record.referralSourceAnswer,
+    })),
+  };
 }
 
 /** Rolling ranges include today and never borrow dates from the latest submission. */

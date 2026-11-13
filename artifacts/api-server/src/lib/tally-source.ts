@@ -1,6 +1,10 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
 import { normalizeClientEmail } from "./tally-matching";
-import { categorizeReferralSource, type ReferralSourceCategory } from "./tally-reporting";
+import {
+  categorizeReferralSource,
+  sanitizeReferralSourceForReview,
+  type ReferralSourceCategory,
+} from "./tally-reporting";
 import { addDays, torontoDate, normalizePlanner, weekStart, type TallySlackHistory } from "./tally-slack";
 
 export const TALLY_FORM_ID = "b5kVve";
@@ -31,6 +35,7 @@ export type TallySourceHistory = TallySlackHistory & {
     preference: string;
     assignment: string;
     referralSource: ReferralSourceCategory;
+    referralSourceAnswer?: string;
     answers: Array<{ question: string; answer: string }>;
   }>;
   coverageStart: string;
@@ -164,13 +169,18 @@ export async function fetchTallySource(
       const answer = displayAnswer(response.answer);
       return answer ? [{ question: title.slice(0, 200), answer }] : [];
     });
+    const referralSource = categorizeReferralSource(fields["Referral source"]);
+    const referralSourceAnswer = referralSource === "Multiple sources" || referralSource === "Needs review"
+      ? sanitizeReferralSourceForReview(fields["Referral source"])
+      : undefined;
     records.push({
       id: s.id,
       submittedAt: timestamp,
       completed: s.isCompleted,
       preference,
       assignment,
-      referralSource: categorizeReferralSource(fields["Referral source"]),
+      referralSource,
+      ...(referralSourceAnswer ? { referralSourceAnswer } : {}),
       answers,
     });
     if (timestamp > latestSubmissionAt) latestSubmissionAt = timestamp;

@@ -415,6 +415,11 @@ components:
                 $ref: "#/components/schemas/ReferralSourceMetric"
             - type: "null"
           description: Rule-based broad categories derived from the exact Referral source Tally field; null when full Tally history is unavailable.
+        referralSourceReview:
+          oneOf:
+            - $ref: "#/components/schemas/ReferralSourceReview"
+            - type: "null"
+          description: Latest mixed or uncategorized referral answers for signed-in team review; null when full Tally history is unavailable.
         preferenceBreakdown:
           type: array
           items:
@@ -463,6 +468,7 @@ components:
         - matching
         - themes
         - referralSources
+        - referralSourceReview
         - preferenceBreakdown
         - historicalDigest
     SubmissionMatching:
@@ -516,12 +522,49 @@ components:
             - Media
             - FPAC
             - Other website redirect
+            - Multiple sources
+            - Needs review
             - Other
             - Not specified
         submissions:
           type: integer
           minimum: 0
       required: [category, submissions]
+    ReferralSourceReview:
+      type: object
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        truncated:
+          type: boolean
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReferralSourceReviewItem"
+      required: [total, truncated, records]
+    ReferralSourceReviewItem:
+      type: object
+      properties:
+        id:
+          type: string
+          maxLength: 100
+        submittedAt:
+          type: string
+          format: date-time
+        completed:
+          type: boolean
+        preference:
+          type: string
+        assignment:
+          type: string
+        category:
+          type: string
+          enum: [Multiple sources, Needs review]
+        answer:
+          type: string
+          maxLength: 400
+      required: [id, submittedAt, completed, preference, assignment, category, answer]
     HistoricalDigest:
       type: object
       properties:

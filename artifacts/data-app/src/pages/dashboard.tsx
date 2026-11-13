@@ -9,6 +9,7 @@ import {
 import { DarkModeToggle, PdfExportButton, SplitRefreshButton } from "@/components/dashboard-controls";
 import { KpiCards } from "@/components/kpis";
 import { TrendsChart, PlannerBarChart, ReferralSourceChart } from "@/components/charts";
+import { ReferralSourceReviewCard } from "@/components/referral-source-review";
 import { PlannersTable } from "@/components/data-tables";
 import { DigestDetails } from "@/components/digest-details";
 import { HistoricalDigestCard } from "@/components/historical-digest";
@@ -219,6 +220,11 @@ export default function Dashboard() {
           />
           <DigestDetails data={summaryQuery.data} loading={loading} />
         </div>
+        <ReferralSourceReviewCard
+          data={summaryQuery.data?.referralSourceReview ?? null}
+          loading={loading}
+          periodLabel={summaryQuery.data?.periodLabel}
+        />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
           <TrendsChart data={trendsData} loading={loading} isDark={isDark} />

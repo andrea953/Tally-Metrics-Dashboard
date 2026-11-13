@@ -142,6 +142,12 @@ export const getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleUnattri
 
 export const getTallySummaryResponseReferralSourcesOneItemSubmissionsMin = 0;
 
+export const getTallySummaryResponseReferralSourceReviewOneTotalMin = 0;
+
+export const getTallySummaryResponseReferralSourceReviewOneRecordsItemIdMax = 100;
+
+export const getTallySummaryResponseReferralSourceReviewOneRecordsItemAnswerMax = 400;
+
 
 
 export const GetTallySummaryResponse = zod.object({
@@ -192,9 +198,22 @@ export const GetTallySummaryResponse = zod.object({
 }),zod.null()]),
   "themes": zod.array(zod.string()),
   "referralSources": zod.union([zod.array(zod.object({
-  "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Other', 'Not specified']),
+  "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Multiple sources', 'Needs review', 'Other', 'Not specified']),
   "submissions": zod.int().min(getTallySummaryResponseReferralSourcesOneItemSubmissionsMin)
 })),zod.null()]).describe('Rule-based broad categories derived from the exact Referral source Tally field; null when full Tally history is unavailable.'),
+  "referralSourceReview": zod.union([zod.object({
+  "total": zod.int().min(getTallySummaryResponseReferralSourceReviewOneTotalMin),
+  "truncated": zod.boolean(),
+  "records": zod.array(zod.object({
+  "id": zod.string().max(getTallySummaryResponseReferralSourceReviewOneRecordsItemIdMax),
+  "submittedAt": zod.coerce.date(),
+  "completed": zod.boolean(),
+  "preference": zod.string(),
+  "assignment": zod.string(),
+  "category": zod.enum(['Multiple sources', 'Needs review']),
+  "answer": zod.string().max(getTallySummaryResponseReferralSourceReviewOneRecordsItemAnswerMax)
+}))
+}),zod.null()]).describe('Latest mixed or uncategorized referral answers for signed-in team review; null when full Tally history is unavailable.'),
   "preferenceBreakdown": zod.array(zod.object({
   "preference": zod.string(),
   "leads": zod.int().nullable(),
