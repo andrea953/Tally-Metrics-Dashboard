@@ -10,6 +10,17 @@ export type ReferralSourceReviewItemCategory = typeof ReferralSourceReviewItemCa
 
 
 export const ReferralSourceReviewItemCategory = {
+  AOPca: 'AOP.ca',
+  Reddit: 'Reddit',
+  'Facebook_(forum)': 'Facebook (forum)',
+  Referral: 'Referral',
+  'Google_search/internet_search': 'Google search/internet search',
+  AI: 'AI',
+  Media: 'Media',
+  FPAC: 'FPAC',
+  Other_website_redirect: 'Other website redirect',
+  Other: 'Other',
   Multiple_sources: 'Multiple sources',
   Needs_review: 'Needs review',
+  Not_specified: 'Not specified',
 } as const;

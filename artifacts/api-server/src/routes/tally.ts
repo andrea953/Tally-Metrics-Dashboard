@@ -29,6 +29,7 @@ import {
   summarizeReferralSourceTrends,
 } from "../lib/tally-reporting";
 import { requireTeamMember } from "../middlewares/require-team-member";
+import { withReferralCorrections } from "../lib/tally-referral-corrections";
 
 const router: IRouter = Router();
 router.use(requireTeamMember);
@@ -95,11 +96,12 @@ async function getDataset(req: Request) {
   ].includes(requestedRange)
     ? (requestedRange as ReportingRange)
     : "week";
-  const { history, tallyHistory } = await loadLiveIntake(
+  const { history, tallyHistory: sourceTallyHistory } = await loadLiveIntake(
     typeof req.query["refresh"] === "string" ? req.query["refresh"] : undefined,
     undefined,
     (source, error) => req.log.warn({ err: error }, `${source} intake source unavailable`),
   );
+  const tallyHistory = sourceTallyHistory ? await withReferralCorrections(sourceTallyHistory) : null;
   const { verifiedAt, latestSubmissionAt } = history;
   const submissionsForMatching = history.submissions;
   const sourceStatus = "live" as const;

@@ -197,8 +197,19 @@ export type ReferralSourceReviewItemCategory = typeof ReferralSourceReviewItemCa
 
 
 export const ReferralSourceReviewItemCategory = {
+  AOPca: 'AOP.ca',
+  Reddit: 'Reddit',
+  'Facebook_(forum)': 'Facebook (forum)',
+  Referral: 'Referral',
+  'Google_search/internet_search': 'Google search/internet search',
+  AI: 'AI',
+  Media: 'Media',
+  FPAC: 'FPAC',
+  Other_website_redirect: 'Other website redirect',
+  Other: 'Other',
   Multiple_sources: 'Multiple sources',
   Needs_review: 'Needs review',
+  Not_specified: 'Not specified',
 } as const;
 
 export interface ReferralSourceReviewItem {
@@ -209,6 +220,7 @@ export interface ReferralSourceReviewItem {
   preference: string;
   assignment: string;
   category: ReferralSourceReviewItemCategory;
+  reviewed: boolean;
   /** @maxLength 400 */
   answer: string;
 }
@@ -218,6 +230,10 @@ export interface ReferralSourceReview {
   total: number;
   truncated: boolean;
   records: ReferralSourceReviewItem[];
+  /** @minimum 0 */
+  reviewedTotal: number;
+  reviewedTruncated: boolean;
+  reviewedRecords: ReferralSourceReviewItem[];
 }
 
 export interface ReferralSourcePeriod {
@@ -336,6 +352,30 @@ export interface TallySummary {
   preferenceBreakdown: PreferenceMetric[];
   historicalDigest: HistoricalDigest | null;
   comparisons?: TallySummaryComparisons;
+}
+
+/**
+ * @nullable
+ */
+export type ReferralCategoryUpdateCategory = typeof ReferralCategoryUpdateCategory[keyof typeof ReferralCategoryUpdateCategory] | null;
+
+
+export const ReferralCategoryUpdateCategory = {
+  AOPca: 'AOP.ca',
+  Reddit: 'Reddit',
+  'Facebook_(forum)': 'Facebook (forum)',
+  Referral: 'Referral',
+  'Google_search/internet_search': 'Google search/internet search',
+  AI: 'AI',
+  Media: 'Media',
+  FPAC: 'FPAC',
+  Other_website_redirect: 'Other website redirect',
+  Other: 'Other',
+} as const;
+
+export interface ReferralCategoryUpdate {
+  /** @nullable */
+  category: ReferralCategoryUpdateCategory;
 }
 
 export interface TallyTrend {

@@ -28,7 +28,7 @@ export default function Dashboard() {
   const [refreshToken, setRefreshToken] = useState<string>();
   const refreshNow = useCallback(() => setRefreshToken(String(Date.now())), []);
   const params = { range: reportingRange, ...(refreshToken ? { refresh: refreshToken } : {}) };
-  const summaryQuery = useGetTallySummary(params, { query: { queryKey: getGetTallySummaryQueryKey(params), retry: false } });
+  const summaryQuery = useGetTallySummary(params, { query: { queryKey: getGetTallySummaryQueryKey(params), retry: false, staleTime: 30_000, refetchOnWindowFocus: true } });
   const trendsQuery = useGetTallyTrends(params, { query: { queryKey: getGetTallyTrendsQueryKey(params), retry: false } });
   const plannersQuery = useGetTallyPlanners(params, { query: { queryKey: getGetTallyPlannersQueryKey(params), retry: false } });
   const archiveQuery = useGetTallyHistoricalDigest({ query: { queryKey: getGetTallyHistoricalDigestQueryKey(), retry: false } });

@@ -15,6 +15,7 @@ export interface ReferralSourceReviewItem {
   preference: string;
   assignment: string;
   category: ReferralSourceReviewItemCategory;
+  reviewed: boolean;
   /** @maxLength 400 */
   answer: string;
 }

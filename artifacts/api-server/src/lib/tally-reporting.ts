@@ -32,7 +32,8 @@ export type ReferralSourceReviewItem = {
   completed: boolean;
   preference: string;
   assignment: string;
-  category: ReferralSourceReviewCategory;
+  category: ReferralSourceCategory;
+  reviewed: boolean;
   answer: string;
 };
 export type ReferralSourceTrendPeriod = {
@@ -47,9 +48,9 @@ const REFERRAL_SOURCE_RULES: Array<[Exclude<ReferralSourceCategory,
   ["AOP.ca", /\baop(?:\.ca)?\b/],
   ["Reddit", /\breddit\b/],
   ["Facebook (forum)", /\bfacebook\b/],
-  ["Google search/internet search", /\b(?:google|bing|internet|search engine|internet search|web search|search online|searched online)\b/],
+  ["Google search/internet search", /\b(?:google|bing|internet|online|search engine|internet search|web search|search online|searched online)\b/],
   ["AI", /\b(?:ai|artificial intelligence|chatgpt|openai|claude|gemini|perplexity|copilot|grok|deepseek|mistral)\b/],
-  ["Media", /\b(?:media|podcast|article|blog|magazine|newspaper|news|radio|press|publication|interview|television|tv|video|youtube|webinar)\b/],
+  ["Media", /\b(?:media|podcast|pod|wealthy barber|article|blog|magazine|newspaper|news|radio|press|publication|interview|television|tv|video|youtube|webinar)\b/],
   ["FPAC", /\bfpac\b/],
   ["Referral", /\b(?:referral|referred|friend|family|colleague|coworker|word of mouth|word-of-mouth|advisor|adviser|accountant|lawyer|attorney|client)\b/],
 ];
@@ -70,6 +71,16 @@ export function categorizeReferralSource(value: unknown): ReferralSourceCategory
   const matched = REFERRAL_SOURCE_RULES
     .filter(([, pattern]) => pattern.test(normalized))
     .map(([category]) => category);
+  // "Online" is generic when an explicit non-search source is also named.
+  // Keep genuinely mixed answers such as "Google and Facebook" for review.
+  if (matched.length > 1 && !/\b(?:google|bing|internet|search)\b/.test(normalized)) {
+    const genericOnline = matched.indexOf("Google search/internet search");
+    if (genericOnline >= 0) matched.splice(genericOnline, 1);
+  }
+  if (matched.length === 1 && matched[0] === "Google search/internet search" &&
+      /\bonline directory\b/.test(normalized) && !/\b(?:google|bing|internet|search)\b/.test(normalized)) {
+    return "Other website redirect";
+  }
   if (matched.length > 1) return "Multiple sources";
   if (matched.length === 1) return matched[0];
   if (OTHER_WEBSITE_REDIRECT_RULE.test(normalized)) return "Other website redirect";
@@ -126,32 +137,50 @@ export function summarizeReferralSourceReview(
     assignment: string;
     referralSource: ReferralSourceCategory;
     referralSourceAnswer?: string;
+    referralSourceReviewed?: boolean;
   }>,
   limit = 20,
 ) {
-  const reviewRecords = records
-    .filter((record): record is typeof record & {
-      referralSource: ReferralSourceReviewCategory;
-      referralSourceAnswer: string;
-    } =>
-      (record.referralSource === "Multiple sources" || record.referralSource === "Needs review") &&
-      typeof record.referralSourceAnswer === "string" &&
-      record.referralSourceAnswer.length > 0,
-    )
+  const visible = records
+    .filter((record): record is typeof record & { referralSourceAnswer: string } =>
+      typeof record.referralSourceAnswer === "string" && record.referralSourceAnswer.length > 0)
     .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+  const reviewRecords = visible.filter(record => !record.referralSourceReviewed &&
+    (record.referralSource === "Multiple sources" || record.referralSource === "Needs review"));
+  const reviewedRecords = visible.filter(record => record.referralSourceReviewed);
+  const toItem = (record: typeof visible[number]): ReferralSourceReviewItem => ({
+    id: record.id,
+    submittedAt: record.submittedAt,
+    completed: record.completed,
+    preference: record.preference,
+    assignment: record.assignment,
+    category: record.referralSource,
+    answer: record.referralSourceAnswer,
+    reviewed: !!record.referralSourceReviewed,
+  });
   return {
     total: reviewRecords.length,
     truncated: reviewRecords.length > limit,
-    records: reviewRecords.slice(0, limit).map((record): ReferralSourceReviewItem => ({
-      id: record.id,
-      submittedAt: record.submittedAt,
-      completed: record.completed,
-      preference: record.preference,
-      assignment: record.assignment,
-      category: record.referralSource,
-      answer: record.referralSourceAnswer,
-    })),
+    records: reviewRecords.slice(0, limit).map(toItem),
+    reviewedTotal: reviewedRecords.length,
+    reviewedTruncated: reviewedRecords.length > limit,
+    reviewedRecords: reviewedRecords.slice(0, limit).map(toItem),
   };
+}
+
+/** Copy records so corrections never mutate the cached source snapshot. */
+export function applyReferralCategoryCorrections<T extends { id: string; referralSource: ReferralSourceCategory }>(
+  records: T[],
+  corrections: ReadonlyMap<string, ReferralSourceCategory>,
+): Array<T & { referralSourceReviewed: boolean }> {
+  return records.map(record => {
+    const category = corrections.get(record.id);
+    return {
+      ...record,
+      referralSource: category ?? record.referralSource,
+      referralSourceReviewed: category !== undefined,
+    };
+  });
 }
 
 /** Aggregate distinct verified Tally submissions into Toronto-local week and month buckets. */

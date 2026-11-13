@@ -6,16 +6,20 @@
  * OpenAPI spec version: 0.1.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
@@ -30,6 +34,7 @@ import type {
   HistoricalDigest,
   LiveSourceError,
   PlannerMetric,
+  ReferralCategoryUpdate,
   TallySubmissionDetails,
   TallySubmissionsPage,
   TallySummary,
@@ -37,7 +42,7 @@ import type {
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
-import type { ErrorType } from '../custom-fetch';
+import type { ErrorType , BodyType } from '../custom-fetch';
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -801,6 +806,95 @@ export function useGetTallyPlanners<TData = Awaited<ReturnType<typeof getTallyPl
 
 
 
+
+export const getUpdateReferralCategoryUrl = (id: string,) => {
+
+
+
+
+  return `/api/tally/submissions/${id}/referral-category`
+}
+
+/**
+ * @summary Save or clear a team referral category correction
+ */
+export const updateReferralCategory = async (id: string,
+    referralCategoryUpdate: ReferralCategoryUpdate, options?: Parameters<typeof customFetch>[1]): Promise<ReferralCategoryUpdate> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ReferralCategoryUpdate>(getUpdateReferralCategoryUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(referralCategoryUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateReferralCategoryMutationKey = () => ['updateReferralCategory'] as const;
+
+export const getUpdateReferralCategoryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateReferralCategory>>, TError,UpdateReferralCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateReferralCategory>>, TError,UpdateReferralCategoryMutationVariables, TContext> => {
+
+const mutationKey = getUpdateReferralCategoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateReferralCategory>>, UpdateReferralCategoryMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateReferralCategory(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateReferralCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof updateReferralCategory>>>
+    export type UpdateReferralCategoryMutationBody = BodyType<ReferralCategoryUpdate>
+    export type UpdateReferralCategoryMutationError = ErrorType<void>
+    export type UpdateReferralCategoryMutationVariables = {id: string;data: BodyType<ReferralCategoryUpdate>}
+
+    /**
+ * @summary Save or clear a team referral category correction
+ */
+export const useUpdateReferralCategory = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateReferralCategory>>, TError,UpdateReferralCategoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateReferralCategory>>,
+        TError,
+        UpdateReferralCategoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateReferralCategoryMutationOptions(options), queryClient);
+    }
 
 export const getGetTallyFollowUpsUrl = () => {
 

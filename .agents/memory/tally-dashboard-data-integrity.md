@@ -44,3 +44,9 @@ Show mixed or uncategorized referral answers only in the authenticated team revi
 **Why:** The user chose a review list after being told referral text may contain personal details.
 
 **How to apply:** Keep review data behind team authentication, include only the referral answer and the minimum submission context needed to inspect it, and render untrusted text through normal escaped UI components.
+
+Treat a manual referral review choice as a submission-specific analytics correction, not an edit to the original Tally answer or a new global classification rule.
+
+**Why:** The user requested per-answer dropdown corrections separately from explicit broad rules for “online” and the Wealthy Barber podcast. A reviewer resolving one ambiguous answer does not establish how unrelated answers should be interpreted.
+
+**How to apply:** Preserve the source answer, make corrections reversible, and use the same corrected category throughout referral totals, trends, and booking-match comparisons. Expand automatic grouping only when the user explicitly supplies a general rule.

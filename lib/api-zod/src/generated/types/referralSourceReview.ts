@@ -12,4 +12,8 @@ export interface ReferralSourceReview {
   total: number;
   truncated: boolean;
   records: ReferralSourceReviewItem[];
+  /** @minimum 0 */
+  reviewedTotal: number;
+  reviewedTruncated: boolean;
+  reviewedRecords: ReferralSourceReviewItem[];
 }

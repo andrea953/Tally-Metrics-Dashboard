@@ -152,6 +152,12 @@ export const getTallySummaryResponseReferralSourceReviewOneRecordsItemIdMax = 10
 
 export const getTallySummaryResponseReferralSourceReviewOneRecordsItemAnswerMax = 400;
 
+export const getTallySummaryResponseReferralSourceReviewOneReviewedTotalMin = 0;
+
+export const getTallySummaryResponseReferralSourceReviewOneReviewedRecordsItemIdMax = 100;
+
+export const getTallySummaryResponseReferralSourceReviewOneReviewedRecordsItemAnswerMax = 400;
+
 export const getTallySummaryResponseReferralSourceTrendsOneWeeklyItemSourcesItemSubmissionsMin = 0;
 
 export const getTallySummaryResponseReferralSourceTrendsOneMonthlyItemSourcesItemSubmissionsMin = 0;
@@ -223,8 +229,21 @@ export const GetTallySummaryResponse = zod.object({
   "completed": zod.boolean(),
   "preference": zod.string(),
   "assignment": zod.string(),
-  "category": zod.enum(['Multiple sources', 'Needs review']),
+  "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Other', 'Multiple sources', 'Needs review', 'Not specified']),
+  "reviewed": zod.boolean(),
   "answer": zod.string().max(getTallySummaryResponseReferralSourceReviewOneRecordsItemAnswerMax)
+})),
+  "reviewedTotal": zod.int().min(getTallySummaryResponseReferralSourceReviewOneReviewedTotalMin),
+  "reviewedTruncated": zod.boolean(),
+  "reviewedRecords": zod.array(zod.object({
+  "id": zod.string().max(getTallySummaryResponseReferralSourceReviewOneReviewedRecordsItemIdMax),
+  "submittedAt": zod.coerce.date(),
+  "completed": zod.boolean(),
+  "preference": zod.string(),
+  "assignment": zod.string(),
+  "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Other', 'Multiple sources', 'Needs review', 'Not specified']),
+  "reviewed": zod.boolean(),
+  "answer": zod.string().max(getTallySummaryResponseReferralSourceReviewOneReviewedRecordsItemAnswerMax)
 }))
 }),zod.null()]).describe('Latest mixed or uncategorized referral answers for signed-in team review; null when full Tally history is unavailable.'),
   "referralSourceTrends": zod.union([zod.object({
@@ -335,6 +354,28 @@ export const GetTallyPlannersResponseItem = zod.object({
   "shareOfBookings": zod.number().nullable()
 })
 export const GetTallyPlannersResponse = zod.array(GetTallyPlannersResponseItem)
+
+
+/**
+ * @summary Save or clear a team referral category correction
+ */
+export const updateReferralCategoryPathIdMax = 100;
+
+
+export const updateReferralCategoryPathIdRegExp = new RegExp('^[A-Za-z0-9_-]+$');
+
+
+export const UpdateReferralCategoryParams = zod.object({
+  "id": zod.coerce.string().min(1).max(updateReferralCategoryPathIdMax).regex(updateReferralCategoryPathIdRegExp)
+})
+
+export const UpdateReferralCategoryBody = zod.object({
+  "category": zod.union([zod.literal(null),zod.literal('AOP.ca'),zod.literal('Reddit'),zod.literal('Facebook (forum)'),zod.literal('Referral'),zod.literal('Google search/internet search'),zod.literal('AI'),zod.literal('Media'),zod.literal('FPAC'),zod.literal('Other website redirect'),zod.literal('Other')]).nullable()
+})
+
+export const UpdateReferralCategoryResponse = zod.object({
+  "category": zod.union([zod.literal(null),zod.literal('AOP.ca'),zod.literal('Reddit'),zod.literal('Facebook (forum)'),zod.literal('Referral'),zod.literal('Google search/internet search'),zod.literal('AI'),zod.literal('Media'),zod.literal('FPAC'),zod.literal('Other website redirect'),zod.literal('Other')]).nullable()
+})
 
 
 /**

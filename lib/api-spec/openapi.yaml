@@ -220,6 +220,45 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LiveSourceError"
+  /tally/submissions/{id}/referral-category:
+    patch:
+      operationId: updateReferralCategory
+      tags: [tally]
+      summary: Save or clear a team referral category correction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+            pattern: "^[A-Za-z0-9_-]+$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReferralCategoryUpdate"
+      responses:
+        "200":
+          description: Correction saved; null restores automatic categorization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferralCategoryUpdate"
+        "400":
+          description: Invalid submission identifier or category
+        "401":
+          description: Team sign-in required
+        "403":
+          description: Account is not an approved team member
+        "404":
+          description: Submission not found
+        "429":
+          description: Too many requests
+        "503":
+          description: Source or correction storage unavailable; no change confirmed
   /tally/follow-ups:
     get:
       operationId: getTallyFollowUps
@@ -544,6 +583,25 @@ components:
           type: integer
           minimum: 0
       required: [category, submissions]
+    ReferralCategoryUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        category:
+          type: ["string", "null"]
+          enum:
+            - null
+            - AOP.ca
+            - Reddit
+            - Facebook (forum)
+            - Referral
+            - Google search/internet search
+            - AI
+            - Media
+            - FPAC
+            - Other website redirect
+            - Other
+      required: [category]
     ReferralSourceReview:
       type: object
       properties:
@@ -556,7 +614,16 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ReferralSourceReviewItem"
-      required: [total, truncated, records]
+        reviewedTotal:
+          type: integer
+          minimum: 0
+        reviewedTruncated:
+          type: boolean
+        reviewedRecords:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReferralSourceReviewItem"
+      required: [total, truncated, records, reviewedTotal, reviewedTruncated, reviewedRecords]
     ReferralSourceReviewItem:
       type: object
       properties:
@@ -574,11 +641,13 @@ components:
           type: string
         category:
           type: string
-          enum: [Multiple sources, Needs review]
+          enum: [AOP.ca, Reddit, Facebook (forum), Referral, Google search/internet search, AI, Media, FPAC, Other website redirect, Other, Multiple sources, Needs review, Not specified]
+        reviewed:
+          type: boolean
         answer:
           type: string
           maxLength: 400
-      required: [id, submittedAt, completed, preference, assignment, category, answer]
+      required: [id, submittedAt, completed, preference, assignment, category, answer, reviewed]
     ReferralSourceMatchMetric:
       type: object
       properties:

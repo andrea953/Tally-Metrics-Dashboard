@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  applyReferralCategoryCorrections,
   categorizeReferralSource,
   reportingWindow,
   sanitizeReferralSourceForReview,
@@ -70,6 +71,41 @@ test("review text removes contact details and keeps URLs non-clickable", () => {
     sanitizeReferralSourceForReview("Found us at https://example.com/private?token=secret; jane@example.com; 416-555-0199"),
     "Found us at example.com; [email omitted]; [phone omitted]",
   );
+});
+
+test("online and Wealthy Barber aliases follow the user-approved categories", () => {
+  for (const answer of ["Online", "Online search", "found you online", "  ONLINE SEARCH  "]) {
+    assert.equal(categorizeReferralSource(answer), "Google search/internet search");
+  }
+  for (const answer of ["The Wealthy Barber", "The wealthy barber/pod", "wealthy barber podcast", "Wealthy Barber online"]) {
+    assert.equal(categorizeReferralSource(answer), "Media");
+  }
+  assert.equal(categorizeReferralSource("Facebook online"), "Facebook (forum)");
+  assert.equal(categorizeReferralSource("online directory"), "Other website redirect");
+  assert.equal(categorizeReferralSource("Google and The Wealthy Barber"), "Multiple sources");
+});
+
+test("saved corrections update review, totals and trends without mutating the source", () => {
+  const records = [{
+    id: "review-one", submittedAt: "2026-11-13T12:00:00Z", completed: true,
+    preference: "Andrea", assignment: "Andrea",
+    referralSource: "Needs review" as ReferralSourceCategory, referralSourceAnswer: "Unclear answer",
+  }];
+  const corrected = applyReferralCategoryCorrections(records, new Map([["review-one", "Media"]]));
+  assert.equal(records[0].referralSource, "Needs review");
+  assert.equal(corrected[0].referralSource, "Media");
+  const review = summarizeReferralSourceReview(corrected);
+  assert.equal(review.total, 0);
+  assert.equal(review.reviewedTotal, 1);
+  assert.equal(review.reviewedRecords[0].reviewed, true);
+  assert.deepEqual(summarizeReferralSources(corrected), [{ category: "Media", submissions: 1 }]);
+  assert.deepEqual(summarizeReferralSourceTrends(corrected, "2026-11-09", "2026-11-14").weekly[0].sources,
+    [{ category: "Media", submissions: 1 }]);
+  const edited = applyReferralCategoryCorrections(records, new Map([["review-one", "Referral"]]));
+  assert.equal(edited[0].referralSource, "Referral");
+  const cleared = summarizeReferralSourceReview(applyReferralCategoryCorrections(records, new Map()));
+  assert.equal(cleared.total, 1);
+  assert.equal(cleared.reviewedTotal, 0);
 });
 
 test("counts one selected source category per unique submission", () => {
