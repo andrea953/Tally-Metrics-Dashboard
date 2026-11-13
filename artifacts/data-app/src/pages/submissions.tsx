@@ -330,7 +330,7 @@ function SiteHeader({ signedIn, onSignOut }: { signedIn: boolean; onSignOut?: ()
         <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" className="h-9 w-9" />
         <span>
           <span className="block text-sm font-bold tracking-tight">Modern Cents</span>
-          <span className="block text-[11px] font-medium text-muted-foreground">Tally weekly metrics</span>
+          <span className="block text-[11px] font-medium text-muted-foreground">Prospect Tracking</span>
         </span>
       </Link>
       <nav className="flex items-center gap-2" aria-label="Account navigation">

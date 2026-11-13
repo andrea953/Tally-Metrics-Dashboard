@@ -76,7 +76,7 @@ export default function Dashboard() {
         {/* Header */}
         <header className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <div className="min-w-0">
-            <h1 className="text-[26px] font-bold tracking-tight sm:text-[32px]">Tally Weekly Metrics</h1>
+            <h1 className="text-[26px] font-bold tracking-tight sm:text-[32px]">Prospect Tracking</h1>
             <p className="mt-1 text-[13px] text-muted-foreground sm:text-sm">Overview of automated weekly Tally intake and planner booking flow</p>
             
             {DATA_SOURCES.length > 0 && (
