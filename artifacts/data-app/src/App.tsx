@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import { ClerkProvider, SignIn, SignUp, useClerk, useAuth } from "@clerk/react";
+import { ClerkProvider, SignIn, SignUp, useClerk } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +9,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Submissions from "@/pages/submissions";
-import { Redirect, Route, Switch, useLocation, Router as WouterRouter } from "wouter";
+import { TeamRouteGuard } from "@/components/team-route-guard";
+import { Route, Switch, useLocation, Router as WouterRouter } from "wouter";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -111,10 +112,20 @@ function SignUpPage() {
   );
 }
 
-function PublicHome() {
-  const { isLoaded, isSignedIn } = useAuth();
-  if (isLoaded && isSignedIn) return <Redirect to="/submissions" />;
-  return <Dashboard />;
+function DashboardRoute() {
+  return (
+    <TeamRouteGuard>
+      <Dashboard />
+    </TeamRouteGuard>
+  );
+}
+
+function SubmissionsRoute() {
+  return (
+    <TeamRouteGuard>
+      <Submissions />
+    </TeamRouteGuard>
+  );
 }
 
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
@@ -143,8 +154,8 @@ function RoutedApp() {
         <TooltipProvider>
           <RoutedErrorBoundary>
             <Switch>
-              <Route path="/" component={PublicHome} />
-              <Route path="/submissions" component={Submissions} />
+              <Route path="/" component={DashboardRoute} />
+              <Route path="/submissions" component={SubmissionsRoute} />
               <Route path="/sign-in/*?" component={SignInPage} />
               <Route path="/sign-up/*?" component={SignUpPage} />
               <Route component={NotFound} />

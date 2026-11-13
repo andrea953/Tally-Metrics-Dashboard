@@ -8,6 +8,7 @@ import {
   clerkProxyMiddleware,
   getClerkProxyHost,
 } from "./middlewares/clerkProxyMiddleware";
+import { safeRequestLogUrl } from "./lib/safe-request-url";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
@@ -21,7 +22,7 @@ app.use(
         return {
           id: req.id,
           method: req.method,
-          url: req.url?.split("?")[0],
+          url: safeRequestLogUrl(req.url),
         };
       },
       res(res) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuth, useClerk, useUser } from "@clerk/react";
+import { useClerk } from "@clerk/react";
 import {
   getGetTallySubmissionQueryKey,
   getGetTallySubmissionsQueryKey,
@@ -8,7 +8,7 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, ChevronLeft, ClipboardList, FileCheck2, LockKeyhole, LogOut, RotateCw } from "lucide-react";
-import { Link, Redirect } from "wouter";
+import { Link } from "wouter";
 
 function wordCountLabel(total: number) {
   return `${total} ${total === 1 ? "submission" : "submissions"}`;
@@ -39,26 +39,18 @@ function formatCheckedDate(value: string) {
 }
 
 export default function Submissions() {
-  const { isLoaded, isSignedIn } = useAuth();
-  const { isLoaded: userLoaded, user } = useUser();
   const { signOut } = useClerk();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const allowedDomain = (import.meta.env.VITE_TALLY_ALLOWED_EMAIL_DOMAIN ?? "").trim().replace(/^@/, "").toLowerCase();
-  const primaryEmail = user?.primaryEmailAddress;
-  const email = primaryEmail?.emailAddress ?? "";
-  const verified = primaryEmail?.verification?.status === "verified";
-  const emailDomain = email.split("@").at(-1)?.toLowerCase() ?? "";
-  const authorized = Boolean(allowedDomain && verified && emailDomain === allowedDomain);
   const params = { status: "all" as const, page };
   const requestId = selectedId ? encodeURIComponent(selectedId) : "";
   const listQuery = useGetTallySubmissions(params, {
-    query: { enabled: Boolean(isLoaded && isSignedIn && authorized), queryKey: getGetTallySubmissionsQueryKey(params), retry: false },
+    query: { queryKey: getGetTallySubmissionsQueryKey(params), retry: false },
   });
   const detailQuery = useGetTallySubmission(requestId, {
     query: {
-      enabled: Boolean(isLoaded && isSignedIn && authorized && selectedId),
+      enabled: Boolean(selectedId),
       queryKey: getGetTallySubmissionQueryKey(requestId),
       retry: false,
     },
@@ -70,56 +62,6 @@ export default function Submissions() {
       queryClient.removeQueries({ queryKey: getGetTallySubmissionQueryKey(encodeURIComponent(selectedId)), exact: true });
     };
   }, [selectedId, queryClient]);
-
-  if (!isLoaded || !userLoaded) {
-    return (
-      <main className="min-h-[100dvh] bg-background p-5 sm:p-8" aria-busy="true">
-        <div className="mx-auto max-w-6xl">
-          <div className="h-9 w-56 animate-pulse rounded bg-muted" />
-          <div className="mt-8 h-44 animate-pulse rounded-2xl bg-muted" />
-        </div>
-      </main>
-    );
-  }
-  if (!isSignedIn) return <Redirect to="/sign-in" />;
-
-  if (!authorized) {
-    return (
-      <main className="min-h-[100dvh] bg-background px-5 py-8 sm:px-8">
-        <div className="mx-auto max-w-5xl">
-          <SiteHeader signedIn onSignOut={() => signOut({ redirectUrl: "/" })} />
-          <section className="page-enter mt-10 max-w-2xl rounded-2xl border border-border bg-card p-7 shadow-sm sm:p-10" aria-labelledby="denied-heading">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-              <LockKeyhole aria-hidden="true" size={22} />
-            </div>
-            <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">Private team workspace</p>
-            <h1 id="denied-heading" className="mt-2 font-bold text-3xl tracking-tight">Access not available</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground" data-testid="status-access-denied">
-              The submissions view is limited to team members with a verified primary email at the configured Modern Cents domain.
-            </p>
-            {!verified && (
-              <p className="mt-4 rounded-lg border border-border bg-muted/60 p-3 text-sm text-foreground">
-                Your primary email must be verified before this private view can be opened.
-              </p>
-            )}
-            {verified && allowedDomain && emailDomain !== allowedDomain && (
-              <p className="mt-4 rounded-lg border border-border bg-muted/60 p-3 text-sm text-foreground">
-                The signed-in account does not match the approved team email domain.
-              </p>
-            )}
-            {!allowedDomain && (
-              <p className="mt-4 rounded-lg border border-border bg-muted/60 p-3 text-sm text-foreground">
-                Team email access has not been configured in this app.
-              </p>
-            )}
-            <Link href="/" className="focus-ring mt-7 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90" data-testid="link-public-dashboard-denied">
-              <ArrowLeft size={16} aria-hidden="true" /> Back to public dashboard
-            </Link>
-          </section>
-        </div>
-      </main>
-    );
-  }
 
   const closeDetail = () => {
     if (selectedId) queryClient.removeQueries({ queryKey: getGetTallySubmissionQueryKey(encodeURIComponent(selectedId)), exact: true });
@@ -331,7 +273,7 @@ function SiteHeader({ signedIn, onSignOut }: { signedIn: boolean; onSignOut?: ()
       </Link>
       <nav className="flex items-center gap-2" aria-label="Account navigation">
         <Link href="/" className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground" data-testid="link-return-dashboard">
-          <ArrowLeft size={15} aria-hidden="true" /> <span className="hidden sm:inline">Public dashboard</span><span className="sm:hidden">Dashboard</span>
+          <ArrowLeft size={15} aria-hidden="true" /> Dashboard
         </Link>
         {signedIn ? (
           <button type="button" onClick={onSignOut} className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold hover:bg-muted" data-testid="button-sign-out">

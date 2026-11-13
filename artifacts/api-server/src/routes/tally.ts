@@ -21,8 +21,10 @@ import { matchSubmissions } from "../lib/tally-matching";
 import { countTallyRecords } from "../lib/tally-source";
 import { loadLiveIntake, LiveIntakeUnavailableError } from "../lib/tally-intake";
 import { reportingWindow, summarizeCompletedIntake, type ReportingRange } from "../lib/tally-reporting";
+import { requireTeamMember } from "../middlewares/require-team-member";
 
 const router: IRouter = Router();
+router.use(requireTeamMember);
 
 const followUps: unknown[] = [];
 const verifiedHistoricalDigest = {

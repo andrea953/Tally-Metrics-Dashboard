@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
+import { useClerk } from "@clerk/react";
 import {
   useGetTallySummary, useGetTallyTrends, useGetTallyPlanners,
   useGetTallyFollowUps, useGetTallyHistoricalDigest,
@@ -13,9 +14,10 @@ import { DigestDetails } from "@/components/digest-details";
 import { HistoricalDigestCard } from "@/components/historical-digest";
 import { DATA_SOURCES } from "@/lib/constants";
 import { Link } from "wouter";
-import { ArrowRight, LockKeyhole } from "lucide-react";
+import { ArrowRight, ClipboardList, LogOut } from "lucide-react";
 
 export default function Dashboard() {
+  const { signOut } = useClerk();
   const [isDark, setIsDark] = useState(false);
   const [plannerFilter, setPlannerFilter] = useState("all");
   const [reportingRange, setReportingRange] = useState<
@@ -139,14 +141,23 @@ export default function Dashboard() {
           
           <div className="flex flex-col items-end gap-3 pt-2">
             <Link
-              href="/sign-in"
+              href="/submissions"
               className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted"
-              data-testid="link-team-sign-in"
+              data-testid="link-open-submissions"
             >
-              <LockKeyhole size={15} aria-hidden="true" />
-              Team sign in
+              <ClipboardList size={15} aria-hidden="true" />
+              Tally submissions
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
+            <button
+              type="button"
+              onClick={() => void signOut({ redirectUrl: "/" })}
+              className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted"
+              data-testid="button-sign-out"
+            >
+              <LogOut size={15} aria-hidden="true" />
+              Sign out
+            </button>
             <div className="flex items-center gap-3 print:hidden">
               <SplitRefreshButton loading={loading} isDark={isDark} onRefresh={refreshNow} />
               <PdfExportButton disabled={loading} isDark={isDark} />

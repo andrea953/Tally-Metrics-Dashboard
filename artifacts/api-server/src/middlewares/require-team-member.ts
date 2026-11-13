@@ -42,8 +42,8 @@ function consumeUserRequest(userId: string, now = Date.now()): boolean {
 }
 
 /**
- * Protects detailed Tally data. The verified primary email is checked on the
- * server; a frontend-only sign-in or domain check is never treated as access.
+ * Protects all Tally reporting and submission data. The verified primary
+ * email is checked on the server; frontend checks are never treated as access.
  */
 export const requireTeamMember: RequestHandler = async (req, res, next) => {
   res.setHeader("Cache-Control", "private, no-store");

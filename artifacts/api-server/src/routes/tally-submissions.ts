@@ -9,6 +9,7 @@ import { getTallySourceHistory } from "../lib/tally-source";
 import { requireTeamMember } from "../middlewares/require-team-member";
 
 const router: IRouter = Router();
+router.use(requireTeamMember);
 const PAGE_SIZE = 25;
 
 function privateResponse(res: Response): void {
@@ -18,7 +19,6 @@ function privateResponse(res: Response): void {
 
 router.get(
   "/tally/submissions",
-  requireTeamMember,
   async (req, res): Promise<void> => {
     privateResponse(res);
     const parsed = GetTallySubmissionsQueryParams.safeParse(req.query);
@@ -61,7 +61,6 @@ router.get(
 
 router.get(
   "/tally/submissions/:id",
-  requireTeamMember,
   async (req, res): Promise<void> => {
     privateResponse(res);
     const parsed = GetTallySubmissionParams.safeParse(req.params);
