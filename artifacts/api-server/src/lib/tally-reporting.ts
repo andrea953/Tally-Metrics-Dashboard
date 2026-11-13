@@ -35,6 +35,12 @@ export type ReferralSourceReviewItem = {
   category: ReferralSourceReviewCategory;
   answer: string;
 };
+export type ReferralSourceTrendPeriod = {
+  period: string;
+  startDate: string;
+  endDate: string;
+  sources: ReferralSourceMetric[];
+};
 
 const REFERRAL_SOURCE_RULES: Array<[Exclude<ReferralSourceCategory,
   "Multiple sources" | "Needs review" | "Other" | "Not specified">, RegExp]> = [
@@ -146,6 +152,83 @@ export function summarizeReferralSourceReview(
       answer: record.referralSourceAnswer,
     })),
   };
+}
+
+/** Aggregate distinct verified Tally submissions into Toronto-local week and month buckets. */
+export function summarizeReferralSourceTrends(
+  records: Array<{ id: string; submittedAt: string; referralSource: ReferralSourceCategory }>,
+  start: string,
+  end: string,
+) {
+  type Bucket = {
+    period: string;
+    startDate: string;
+    endDate: string;
+    ids: Set<string>;
+    counts: Map<ReferralSourceCategory, number>;
+  };
+
+  const buildPeriods = (granularity: "week" | "month"): ReferralSourceTrendPeriod[] => {
+    const buckets = new Map<string, Bucket>();
+    for (let day = start; day < end; day = addDays(day, 1)) {
+      const bucketKey = granularity === "week"
+        ? weekStart(`${day}T12:00:00.000Z`)
+        : day.slice(0, 7);
+      const bucket = buckets.get(bucketKey);
+      if (bucket) {
+        bucket.endDate = day;
+        continue;
+      }
+      buckets.set(bucketKey, {
+        period: "",
+        startDate: day,
+        endDate: day,
+        ids: new Set(),
+        counts: new Map(),
+      });
+    }
+
+    for (const record of records) {
+      const day = torontoDate(record.submittedAt);
+      if (day < start || day >= end) continue;
+      const bucketKey = granularity === "week"
+        ? weekStart(record.submittedAt)
+        : day.slice(0, 7);
+      const bucket = buckets.get(bucketKey);
+      if (!bucket || bucket.ids.has(record.id)) continue;
+      bucket.ids.add(record.id);
+      bucket.counts.set(record.referralSource, (bucket.counts.get(record.referralSource) ?? 0) + 1);
+    }
+
+    const formatDay = (day: string) => new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC", month: "short", day: "numeric",
+    }).format(new Date(`${day}T12:00:00Z`));
+
+    return [...buckets.values()].map(bucket => {
+      const sameMonth = bucket.startDate.slice(0, 7) === bucket.endDate.slice(0, 7);
+      const period = granularity === "month"
+        ? new Intl.DateTimeFormat("en-US", {
+          timeZone: "UTC", month: "short", year: "numeric",
+        }).format(new Date(`${bucket.startDate}T12:00:00Z`))
+        : bucket.startDate === bucket.endDate
+          ? `${formatDay(bucket.startDate)}, ${bucket.endDate.slice(0, 4)}`
+          : `${sameMonth
+            ? `${formatDay(bucket.startDate)}–${Number(bucket.endDate.slice(8))}`
+            : `${formatDay(bucket.startDate)}–${formatDay(bucket.endDate)}`}, ${bucket.endDate.slice(0, 4)}`;
+      return {
+        period,
+        startDate: bucket.startDate,
+        endDate: bucket.endDate,
+        sources: [...bucket.counts.entries()]
+          .map(([category, submissions]) => ({ category, submissions }))
+          .sort((a, b) =>
+            REFERRAL_SOURCE_CATEGORIES.indexOf(a.category) -
+            REFERRAL_SOURCE_CATEGORIES.indexOf(b.category)),
+      };
+    });
+  };
+
+  return { weekly: buildPeriods("week"), monthly: buildPeriods("month") };
 }
 
 /** Rolling ranges include today and never borrow dates from the latest submission. */

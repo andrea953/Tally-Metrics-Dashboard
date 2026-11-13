@@ -1,9 +1,29 @@
+import React from "react";
 import { BarChart, ComposedChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CHART_COLORS } from "@/lib/constants";
 import { CsvExportButton } from "@/components/dashboard-controls";
-import { TallyTrend, PlannerMetric, ReferralSourceMetric, ReferralSourceMatchMetric } from "@workspace/api-client-react";
+import type { PlannerMetric, ReferralSourceMatchMetric, ReferralSourceMetric, TallySummary, TallyTrend } from "@workspace/api-client-react";
+
+type ReferralSourceTrends = NonNullable<TallySummary["referralSourceTrends"]>;
+type ReferralSourceTrendPeriod = ReferralSourceTrends["weekly"][number];
+
+const REFERRAL_SOURCE_ORDER = [
+  "AOP.ca",
+  "Reddit",
+  "Facebook (forum)",
+  "Referral",
+  "Google search/internet search",
+  "AI",
+  "Media",
+  "FPAC",
+  "Other website redirect",
+  "Multiple sources",
+  "Needs review",
+  "Other",
+  "Not specified",
+] as const;
 
 const REFERRAL_SOURCE_COLORS: Record<ReferralSourceMetric["category"], string> = {
   "AOP.ca": "#3B82F6",
@@ -203,6 +223,105 @@ export function ReferralSourceMatchChart({
             </p>
           </>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ReferralSourceTrendChart({
+  data,
+  loading,
+  isDark,
+}: {
+  data: ReferralSourceTrends | null;
+  loading: boolean;
+  isDark: boolean;
+}) {
+  const [granularity, setGranularity] = React.useState<"weekly" | "monthly">("weekly");
+  const gridColor = isDark ? "rgba(255,255,255,0.08)" : "#e5e5e5";
+  const tickColor = isDark ? "#98999C" : "#71717a";
+  const periods: ReferralSourceTrendPeriod[] = data?.[granularity] ?? [];
+  const categories = REFERRAL_SOURCE_ORDER.filter(category =>
+    periods.some(period => period.sources.some(source => source.category === category)),
+  );
+  const chartData = periods.map(period => {
+    const counts = Object.fromEntries(period.sources.map(source => [source.category, source.submissions]));
+    return {
+      period: period.period,
+      ...Object.fromEntries(categories.map(category => [category, counts[category] ?? 0])),
+    };
+  });
+
+  return (
+    <Card className="flex h-[440px] min-w-0 flex-col">
+      <CardHeader className="flex-row items-center justify-between gap-3 space-y-0 px-4 pb-2 pt-4">
+        <div className="min-w-0">
+          <CardTitle className="text-base">Referral sources over time</CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Distinct Tally submissions · selected reporting window
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <CsvExportButton
+            data={chartData}
+            filename={`tally-referral-trends-${granularity}.csv`}
+            isDark={isDark}
+            loading={loading}
+          />
+          <div className="flex rounded-md border border-border p-0.5" role="group" aria-label="Referral trend interval">
+            {(["weekly", "monthly"] as const).map(interval => (
+              <button
+                key={interval}
+                type="button"
+                aria-pressed={granularity === interval}
+                onClick={() => setGranularity(interval)}
+                className={`rounded px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  granularity === interval
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                {interval === "weekly" ? "Week" : "Month"}
+              </button>
+            ))}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="flex min-h-0 flex-1 flex-col pt-2">
+        {loading ? <Skeleton className="mt-3 h-full w-full" /> : data === null ? (
+          <div className="mt-3 flex flex-1 items-center justify-center rounded-lg border border-dashed border-border px-5 text-center text-sm text-muted-foreground">
+            Referral-source trends are unavailable because complete Tally history was not verified for this period.
+          </div>
+        ) : periods.every(period => period.sources.length === 0) ? (
+          <div className="mt-3 flex flex-1 items-center justify-center rounded-lg border border-dashed border-border px-5 text-center text-sm text-muted-foreground">
+            No Tally submissions in this reporting window.
+          </div>
+        ) : (
+          <div className="mt-3 min-h-0 flex-1">
+            <ResponsiveContainer width="100%" height="100%" debounce={0}>
+              <BarChart data={chartData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }} accessibilityLayer>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+                <XAxis dataKey="period" tick={{ fontSize: 11, fill: tickColor }} stroke={tickColor} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} />
+                <Tooltip content={<CustomTooltip />} isAnimationActive={false} />
+                <Legend content={<CustomLegend />} />
+                {categories.map(category => (
+                  <Bar
+                    key={category}
+                    dataKey={category}
+                    name={category}
+                    stackId="sources"
+                    fill={REFERRAL_SOURCE_COLORS[category]}
+                    isAnimationActive={false}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+        <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+          Categories use the current rule-based grouping. “Needs review” and blank “Not specified” answers remain separate.
+        </p>
       </CardContent>
     </Card>
   );

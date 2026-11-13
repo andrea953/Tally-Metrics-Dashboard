@@ -152,6 +152,10 @@ export const getTallySummaryResponseReferralSourceReviewOneRecordsItemIdMax = 10
 
 export const getTallySummaryResponseReferralSourceReviewOneRecordsItemAnswerMax = 400;
 
+export const getTallySummaryResponseReferralSourceTrendsOneWeeklyItemSourcesItemSubmissionsMin = 0;
+
+export const getTallySummaryResponseReferralSourceTrendsOneMonthlyItemSourcesItemSubmissionsMin = 0;
+
 
 
 export const GetTallySummaryResponse = zod.object({
@@ -223,6 +227,26 @@ export const GetTallySummaryResponse = zod.object({
   "answer": zod.string().max(getTallySummaryResponseReferralSourceReviewOneRecordsItemAnswerMax)
 }))
 }),zod.null()]).describe('Latest mixed or uncategorized referral answers for signed-in team review; null when full Tally history is unavailable.'),
+  "referralSourceTrends": zod.union([zod.object({
+  "weekly": zod.array(zod.object({
+  "period": zod.string(),
+  "startDate": zod.coerce.date(),
+  "endDate": zod.coerce.date(),
+  "sources": zod.array(zod.object({
+  "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Multiple sources', 'Needs review', 'Other', 'Not specified']),
+  "submissions": zod.int().min(getTallySummaryResponseReferralSourceTrendsOneWeeklyItemSourcesItemSubmissionsMin)
+}))
+})),
+  "monthly": zod.array(zod.object({
+  "period": zod.string(),
+  "startDate": zod.coerce.date(),
+  "endDate": zod.coerce.date(),
+  "sources": zod.array(zod.object({
+  "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Multiple sources', 'Needs review', 'Other', 'Not specified']),
+  "submissions": zod.int().min(getTallySummaryResponseReferralSourceTrendsOneMonthlyItemSourcesItemSubmissionsMin)
+}))
+}))
+}),zod.null()]).describe('Weekly and monthly rule-based source counts for distinct submissions in the selected window; null when full Tally history is unavailable.'),
   "preferenceBreakdown": zod.array(zod.object({
   "preference": zod.string(),
   "leads": zod.int().nullable(),

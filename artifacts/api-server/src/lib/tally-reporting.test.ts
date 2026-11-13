@@ -8,6 +8,7 @@ import {
   summarizeReferralSourceReview,
   summarizeReferralSources,
   type ReferralSourceCategory,
+  summarizeReferralSourceTrends,
 } from "./tally-reporting";
 
 const checkedAt = "2026-10-19T16:00:00.000Z";
@@ -112,4 +113,72 @@ test("review list includes only mixed or uncategorized submissions, newest first
   assert.equal(result.records.length, 20);
   assert.equal(result.records[0].id, "extra-20");
   assert(!result.records.some(record => record.id === "ordinary"));
+});
+
+test("source trends group distinct submissions by Toronto week and month", () => {
+  const record = (id: string, submittedAt: string, answer: string) => ({
+    id,
+    submittedAt,
+    referralSource: categorizeReferralSource(answer),
+  });
+  const trends = summarizeReferralSourceTrends([
+    record("before-window", "2026-08-03T03:59:59Z", "Instagram"),
+    record("one", "2026-08-03T04:00:00Z", "Friend"),
+    record("one", "2026-08-03T04:00:00Z", "Google"),
+    record("two", "2026-08-03T05:00:00Z", "Google"),
+    record("three", "2026-08-31T16:00:00Z", ""),
+    record("outside", "2026-09-01T04:00:00Z", "Instagram"),
+  ], "2026-08-03", "2026-09-01");
+
+  assert.deepEqual(trends.weekly.map(({ period, startDate, endDate, sources }) => ({
+    period, startDate, endDate, sources,
+  })), [
+    {
+      period: "Aug 3–9, 2026",
+      startDate: "2026-08-03",
+      endDate: "2026-08-09",
+      sources: [
+        { category: "Referral", submissions: 1 },
+        { category: "Google search/internet search", submissions: 1 },
+      ],
+    },
+    {
+      period: "Aug 10–16, 2026",
+      startDate: "2026-08-10",
+      endDate: "2026-08-16",
+      sources: [],
+    },
+    {
+      period: "Aug 17–23, 2026",
+      startDate: "2026-08-17",
+      endDate: "2026-08-23",
+      sources: [],
+    },
+    {
+      period: "Aug 24–30, 2026",
+      startDate: "2026-08-24",
+      endDate: "2026-08-30",
+      sources: [],
+    },
+    {
+      period: "Aug 31, 2026",
+      startDate: "2026-08-31",
+      endDate: "2026-08-31",
+      sources: [{ category: "Not specified", submissions: 1 }],
+    },
+  ]);
+  assert.deepEqual(trends.monthly.map(({ period, sources }) => ({ period, sources })), [
+    {
+      period: "Aug 2026",
+      sources: [
+        { category: "Referral", submissions: 1 },
+        { category: "Google search/internet search", submissions: 1 },
+        { category: "Not specified", submissions: 1 },
+      ],
+    },
+  ]);
+  assert.deepEqual(
+    summarizeReferralSourceTrends([], "2026-08-31", "2026-09-02").monthly.map(period => period.period),
+    ["Aug 2026", "Sep 2026"],
+  );
 });

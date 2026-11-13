@@ -427,6 +427,11 @@ components:
             - $ref: "#/components/schemas/ReferralSourceReview"
             - type: "null"
           description: Latest mixed or uncategorized referral answers for signed-in team review; null when full Tally history is unavailable.
+        referralSourceTrends:
+          oneOf:
+            - $ref: "#/components/schemas/ReferralSourceTrends"
+            - type: "null"
+          description: Weekly and monthly rule-based source counts for distinct submissions in the selected window; null when full Tally history is unavailable.
         preferenceBreakdown:
           type: array
           items:
@@ -477,6 +482,7 @@ components:
         - referralSources
         - referralSourceMatches
         - referralSourceReview
+        - referralSourceTrends
         - preferenceBreakdown
         - historicalDigest
     SubmissionMatching:
@@ -599,6 +605,34 @@ components:
           type: integer
           minimum: 0
       required: [category, eligibleSubmissions, matchedSubmissions]
+    ReferralSourcePeriod:
+      type: object
+      properties:
+        period:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReferralSourceMetric"
+      required: [period, startDate, endDate, sources]
+    ReferralSourceTrends:
+      type: object
+      properties:
+        weekly:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReferralSourcePeriod"
+        monthly:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReferralSourcePeriod"
+      required: [weekly, monthly]
     HistoricalDigest:
       type: object
       properties:

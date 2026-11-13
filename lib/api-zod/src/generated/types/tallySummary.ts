@@ -11,6 +11,7 @@ import type { PreferenceMetric } from './preferenceMetric';
 import type { ReferralSourceMatchMetric } from './referralSourceMatchMetric';
 import type { ReferralSourceMetric } from './referralSourceMetric';
 import type { ReferralSourceReview } from './referralSourceReview';
+import type { ReferralSourceTrends } from './referralSourceTrends';
 import type { SubmissionMatching } from './submissionMatching';
 import type { TallySummaryCalendarSourceStatus } from './tallySummaryCalendarSourceStatus';
 import type { TallySummaryComparisons } from './tallySummaryComparisons';
@@ -72,6 +73,8 @@ export interface TallySummary {
   referralSourceMatches: ReferralSourceMatchMetric[] | null;
   /** Latest mixed or uncategorized referral answers for signed-in team review; null when full Tally history is unavailable. */
   referralSourceReview: ReferralSourceReview | null;
+  /** Weekly and monthly rule-based source counts for distinct submissions in the selected window; null when full Tally history is unavailable. */
+  referralSourceTrends: ReferralSourceTrends | null;
   preferenceBreakdown: PreferenceMetric[];
   historicalDigest: HistoricalDigest | null;
   comparisons?: TallySummaryComparisons;

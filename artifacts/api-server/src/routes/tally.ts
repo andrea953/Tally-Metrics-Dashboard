@@ -26,6 +26,7 @@ import {
   summarizeReferralSourceReview,
   summarizeReferralSources,
   type ReportingRange,
+  summarizeReferralSourceTrends,
 } from "../lib/tally-reporting";
 import { requireTeamMember } from "../middlewares/require-team-member";
 
@@ -139,6 +140,9 @@ async function getDataset(req: Request) {
     : null;
   const referralSourceReview = tallyTotals
     ? summarizeReferralSourceReview(tallyTotals.records)
+    : null;
+  const referralSourceTrends = tallyTotals
+    ? summarizeReferralSourceTrends(tallyTotals.records, start, end)
     : null;
   const partialSubmissions = tallyTotals?.partial ?? null;
   const submissions = tallyTotals?.total ?? null;
@@ -263,6 +267,7 @@ async function getDataset(req: Request) {
       referralSources,
       referralSourceReview,
       referralSourceMatches,
+      referralSourceTrends,
       preferenceBreakdown,
       historicalDigest: verifiedHistoricalDigest,
     },
