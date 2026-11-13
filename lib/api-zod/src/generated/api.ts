@@ -9,6 +9,74 @@ import * as zod from 'zod';
 
 
 /**
+ * Requires a signed-in user with a verified email at the approved team domain. The list returns summary fields only; answer details are returned by the single-submission endpoint.
+ * @summary List Tally submissions for approved team members
+ */
+export const getTallySubmissionsQueryPageDefault = 1;
+export const getTallySubmissionsQueryPageMax = 400;
+
+export const getTallySubmissionsQueryStatusDefault = `all`;
+
+export const GetTallySubmissionsQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).max(getTallySubmissionsQueryPageMax).default(getTallySubmissionsQueryPageDefault),
+  "status": zod.enum(['all', 'completed', 'partial']).default(getTallySubmissionsQueryStatusDefault)
+})
+
+export const getTallySubmissionsResponseRecordsItemIdMax = 100;
+
+export const getTallySubmissionsResponseTotalMin = 0;
+
+
+
+
+
+export const GetTallySubmissionsResponse = zod.object({
+  "records": zod.array(zod.object({
+  "id": zod.string().max(getTallySubmissionsResponseRecordsItemIdMax),
+  "submittedAt": zod.coerce.date(),
+  "completed": zod.boolean(),
+  "preference": zod.string(),
+  "assignment": zod.string()
+})),
+  "total": zod.int().min(getTallySubmissionsResponseTotalMin),
+  "page": zod.int().min(1),
+  "pageSize": zod.int().min(1),
+  "coverageStart": zod.coerce.date(),
+  "verifiedAt": zod.coerce.date()
+})
+
+
+/**
+ * Requires a signed-in user with a verified email at the approved team domain. Full form answers are returned only for the requested submission.
+ * @summary Open one Tally submission
+ */
+export const getTallySubmissionPathIdMax = 100;
+
+
+
+export const GetTallySubmissionParams = zod.object({
+  "id": zod.coerce.string().min(1).max(getTallySubmissionPathIdMax)
+})
+
+export const getTallySubmissionResponseOneIdMax = 100;
+
+
+
+export const GetTallySubmissionResponse = zod.object({
+  "id": zod.string().max(getTallySubmissionResponseOneIdMax),
+  "submittedAt": zod.coerce.date(),
+  "completed": zod.boolean(),
+  "preference": zod.string(),
+  "assignment": zod.string()
+}).and(zod.object({
+  "answers": zod.array(zod.object({
+  "question": zod.string(),
+  "answer": zod.string()
+}))
+}))
+
+
+/**
  * A separately dated snapshot, never substituted for live reporting.
  * @summary Get the archived September 7–14 reference
  */

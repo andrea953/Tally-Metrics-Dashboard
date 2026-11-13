@@ -13,6 +13,120 @@ tags:
   - name: tally
     description: Automated weekly Tally check metrics
 paths:
+  /tally/submissions:
+    get:
+      operationId: getTallySubmissions
+      tags: [tally]
+      summary: List Tally submissions for approved team members
+      description: Requires a signed-in user with a verified email at the approved team domain. The list returns summary fields only; answer details are returned by the single-submission endpoint.
+      security:
+        - clerkSession: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 400
+            default: 1
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, completed, partial]
+            default: all
+      responses:
+        "200":
+          description: Paginated submission summaries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TallySubmissionsPage"
+        "400":
+          description: Invalid page or status filter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
+        "403":
+          description: Account is outside the approved team domain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
+        "429":
+          description: Per-user request limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
+        "503":
+          description: Verified Tally history is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
+  /tally/submissions/{id}:
+    get:
+      operationId: getTallySubmission
+      tags: [tally]
+      summary: Open one Tally submission
+      description: Requires a signed-in user with a verified email at the approved team domain. Full form answers are returned only for the requested submission.
+      security:
+        - clerkSession: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "200":
+          description: Submission metadata and answers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TallySubmissionDetails"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
+        "403":
+          description: Account is outside the approved team domain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
+        "404":
+          description: Submission not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
+        "429":
+          description: Per-user request limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
+        "503":
+          description: Submission details are unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveSourceError"
   /tally/historical-digest:
     get:
       operationId: getTallyHistoricalDigest
@@ -121,6 +235,11 @@ paths:
                 items:
                   $ref: "#/components/schemas/FollowUp"
 components:
+  securitySchemes:
+    clerkSession:
+      type: apiKey
+      in: cookie
+      name: __session
   parameters:
     ReportingRange:
       name: range
@@ -145,6 +264,63 @@ components:
         error:
           type: string
       required: [error]
+    TallySubmissionAnswer:
+      type: object
+      properties:
+        question:
+          type: string
+        answer:
+          type: string
+      required: [question, answer]
+    TallySubmissionSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          maxLength: 100
+        submittedAt:
+          type: string
+          format: date-time
+        completed:
+          type: boolean
+        preference:
+          type: string
+        assignment:
+          type: string
+      required: [id, submittedAt, completed, preference, assignment]
+    TallySubmissionsPage:
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/TallySubmissionSummary"
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+        coverageStart:
+          type: string
+          format: date-time
+        verifiedAt:
+          type: string
+          format: date-time
+      required: [records, total, page, pageSize, coverageStart, verifiedAt]
+    TallySubmissionDetails:
+      allOf:
+        - $ref: "#/components/schemas/TallySubmissionSummary"
+        - type: object
+          properties:
+            answers:
+              type: array
+              items:
+                $ref: "#/components/schemas/TallySubmissionAnswer"
+          required: [answers]
     HealthStatus:
       type: object
       properties:

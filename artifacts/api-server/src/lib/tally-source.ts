@@ -29,6 +29,7 @@ export type TallySourceHistory = TallySlackHistory & {
     completed: boolean;
     preference: string;
     assignment: string;
+    answers: Array<{ question: string; answer: string }>;
   }>;
   coverageStart: string;
   coverageEnd: string;
@@ -57,7 +58,7 @@ export function verifySubmissionPages(pages: SubmissionPage[], start: string, en
     for (const q of page.questions) questions.set(q.id, q);
     for (const s of page.submissions) {
       const timestamp = Date.parse(s.submittedAt);
-      if (typeof s.id !== "string" || !s.id || typeof s.isCompleted !== "boolean" ||
+      if (typeof s.id !== "string" || !s.id || s.id.length > 100 || typeof s.isCompleted !== "boolean" ||
           !Number.isFinite(timestamp) || timestamp < Date.parse(start) ||
           timestamp > Date.parse(end) || !Array.isArray(s.responses)) {
         throw new Error("Tally returned an undated or invalid submission");
@@ -82,6 +83,37 @@ export function verifySubmissionPages(pages: SubmissionPage[], start: string, en
 function answerText(answer: unknown): string | undefined {
   if (typeof answer === "string") return answer.trim() || undefined;
   if (Array.isArray(answer) && answer.length === 1) return answerText(answer[0]);
+  return undefined;
+}
+
+function displayAnswer(answer: unknown, depth = 0): string | undefined {
+  if (depth > 4 || answer == null) return undefined;
+  if (typeof answer === "string") {
+    const text = answer
+      .trim()
+      .replace(/https?:\/\/\S+/gi, "[link omitted]")
+      .slice(0, 4000);
+    return text || undefined;
+  }
+  if (typeof answer === "number" || typeof answer === "boolean") {
+    return String(answer);
+  }
+  if (Array.isArray(answer)) {
+    const values = answer
+      .map((value) => displayAnswer(value, depth + 1))
+      .filter((value): value is string => !!value);
+    return values.length ? values.join(", ").slice(0, 4000) : undefined;
+  }
+  if (typeof answer === "object") {
+    const values = Object.entries(answer as Record<string, unknown>)
+      .filter(([key]) => !/^(?:id|.*url|.*token|.*signature|.*file|.*attachment)$/i.test(key))
+      .map(([key, value]) => {
+        const text = displayAnswer(value, depth + 1);
+        return text ? `${key}: ${text}` : undefined;
+      })
+      .filter((value): value is string => !!value);
+    return values.length ? values.join("; ").slice(0, 4000) : undefined;
+  }
   return undefined;
 }
 
@@ -124,7 +156,13 @@ export async function fetchTallySource(
     const key = weekStart(timestamp);
     const preference = fields["Planner"] ? normalizePlanner(fields["Planner"]) : "Missing preference";
     const assignment = fields["Target_Planner"] ? normalizePlanner(fields["Target_Planner"]) : "Unassigned";
-    records.push({ id: s.id, submittedAt: timestamp, completed: s.isCompleted, preference, assignment });
+    const answers = s.responses.flatMap((response) => {
+      const title = questions.get(response.questionId)?.title?.trim();
+      if (!title) return [];
+      const answer = displayAnswer(response.answer);
+      return answer ? [{ question: title.slice(0, 200), answer }] : [];
+    });
+    records.push({ id: s.id, submittedAt: timestamp, completed: s.isCompleted, preference, assignment, answers });
     if (timestamp > latestSubmissionAt) latestSubmissionAt = timestamp;
     if (!weeks.has(key)) weeks.set(key, { weekStart: key, completedSubmissions: 0, preferences: {}, assignments: {} });
     if (!s.isCompleted) continue;

@@ -12,6 +12,8 @@ import { PlannersTable, FollowUpsTable } from "@/components/data-tables";
 import { DigestDetails } from "@/components/digest-details";
 import { HistoricalDigestCard } from "@/components/historical-digest";
 import { DATA_SOURCES } from "@/lib/constants";
+import { Link } from "wouter";
+import { ArrowRight, LockKeyhole } from "lucide-react";
 
 export default function Dashboard() {
   const [isDark, setIsDark] = useState(false);
@@ -136,6 +138,15 @@ export default function Dashboard() {
           </div>
           
           <div className="flex flex-col items-end gap-3 pt-2">
+            <Link
+              href="/sign-in"
+              className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted"
+              data-testid="link-team-sign-in"
+            >
+              <LockKeyhole size={15} aria-hidden="true" />
+              Team sign in
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
             <div className="flex items-center gap-3 print:hidden">
               <SplitRefreshButton loading={loading} isDark={isDark} onRefresh={refreshNow} />
               <PdfExportButton disabled={loading} isDark={isDark} />

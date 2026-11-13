@@ -9,6 +9,36 @@ export interface LiveSourceError {
   error: string;
 }
 
+export interface TallySubmissionAnswer {
+  question: string;
+  answer: string;
+}
+
+export interface TallySubmissionSummary {
+  /** @maxLength 100 */
+  id: string;
+  submittedAt: string;
+  completed: boolean;
+  preference: string;
+  assignment: string;
+}
+
+export interface TallySubmissionsPage {
+  records: TallySubmissionSummary[];
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 1 */
+  pageSize: number;
+  coverageStart: string;
+  verifiedAt: string;
+}
+
+export type TallySubmissionDetails = TallySubmissionSummary & {
+  answers: TallySubmissionAnswer[];
+};
+
 export interface HealthStatus {
   status: string;
 }
@@ -246,6 +276,24 @@ export const ReportingRangeParameter = {
  * Unique value used to request a fresh source read
  */
 export type RefreshTokenParameter = string;
+
+export type GetTallySubmissionsParams = {
+  /**
+   * @minimum 1
+   * @maximum 400
+   */
+  page?: number;
+  status?: GetTallySubmissionsStatus;
+};
+
+export type GetTallySubmissionsStatus = typeof GetTallySubmissionsStatus[keyof typeof GetTallySubmissionsStatus];
+
+
+export const GetTallySubmissionsStatus = {
+  all: 'all',
+  completed: 'completed',
+  partial: 'partial',
+} as const;
 
 export type GetTallySummaryParams = {
   /** Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check. */

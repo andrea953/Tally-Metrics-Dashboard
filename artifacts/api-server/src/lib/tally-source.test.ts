@@ -10,6 +10,7 @@ const complete = {
     { questionId: "email", answer: "client@example.com" },
     { questionId: "planner", answer: ["Andrea Thompson "] },
     { questionId: "calculated", answer: { Target_Planner: "Vikki Brown" } },
+    { questionId: "reference", answer: "A submitted link: https://example.com/private-document" },
   ],
 };
 const partial = {
@@ -18,7 +19,7 @@ const partial = {
 };
 const questions = [
   { id: "email", title: "Email" }, { id: "planner", title: "Planner" },
-  { id: "calculated", title: null },
+  { id: "calculated", title: null }, { id: "reference", title: "Reference" },
 ];
 const page = {
   page: 1, hasMore: false, questions, submissions: [complete, partial],
@@ -45,7 +46,7 @@ test("refuses truncated pagination, unreconciled totals and invalid records", ()
   }], start, now), /reconcile/);
   for (const changes of [
     { submittedAt: "" }, { submittedAt: "2026-07-31T23:00:00Z" },
-    { submittedAt: "2026-10-09T23:00:00Z" }, { id: "" },
+    { submittedAt: "2026-10-09T23:00:00Z" }, { id: "" }, { id: "x".repeat(101) },
     { isCompleted: undefined }, { responses: undefined },
   ]) {
     assert.throws(() => verifySubmissionPages([{
@@ -70,6 +71,12 @@ test("fetches every page and joins answers without leaking partials into complet
   assert.equal(history.submissions[0].id, "complete");
   assert.equal(history.submissions[0].preference, "Andrea");
   assert.equal(history.weeks[0].assignments.Vikki, 1);
+  assert.deepEqual(history.records.find((record) => record.id === "complete")?.answers, [
+    { question: "Email", answer: "client@example.com" },
+    { question: "Planner", answer: "Andrea Thompson" },
+    { question: "Reference", answer: "A submitted link: [link omitted]" },
+  ]);
+  assert.equal(history.records.find((record) => record.id === "partial")?.answers.length, 0);
   assert.deepEqual(countTallyRecords(history, "2026-10-05", "2026-10-09")?.total, 2);
   assert.equal(countTallyRecords(history, "2026-10-05", "2026-10-09")?.partial, 1);
   assert.equal(countTallyRecords(history, "2026-07-31", "2026-10-09"), null);
@@ -77,7 +84,6 @@ test("fetches every page and joins answers without leaking partials into complet
   // 03:00 UTC on Oct 7 is Oct 6 in Toronto.
   assert.equal(countTallyRecords(history, "2026-10-06", "2026-10-07")?.partial, 1);
   assert.equal(countTallyRecords(history, "2026-10-07", "2026-10-08")?.partial, 0);
-  assert(!JSON.stringify(history.records).includes("client@example.com"));
 });
 
 test("zero partials are valid only after full verification; empty and partial-only weeks work", async () => {

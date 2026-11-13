@@ -23,12 +23,15 @@ import type {
 import type {
   FollowUp,
   GetTallyPlannersParams,
+  GetTallySubmissionsParams,
   GetTallySummaryParams,
   GetTallyTrendsParams,
   HealthStatus,
   HistoricalDigest,
   LiveSourceError,
   PlannerMetric,
+  TallySubmissionDetails,
+  TallySubmissionsPage,
   TallySummary,
   TallyTrend
 } from './api.schemas';
@@ -59,6 +62,217 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetTallySubmissionsUrl = (params?: GetTallySubmissionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tally/submissions?${stringifiedParams}` : `/api/tally/submissions`
+}
+
+/**
+ * Requires a signed-in user with a verified email at the approved team domain. The list returns summary fields only; answer details are returned by the single-submission endpoint.
+ * @summary List Tally submissions for approved team members
+ */
+export const getTallySubmissions = async (params?: GetTallySubmissionsParams, options?: Parameters<typeof customFetch>[1]): Promise<TallySubmissionsPage> => {
+
+  return customFetch<TallySubmissionsPage>(getGetTallySubmissionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTallySubmissionsQueryKey = (params?: GetTallySubmissionsParams,) => {
+    return [
+    `/api/tally/submissions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetTallySubmissionsQueryOptions = <TData = Awaited<ReturnType<typeof getTallySubmissions>>, TError = ErrorType<LiveSourceError>>(params?: GetTallySubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySubmissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTallySubmissionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTallySubmissions>>> = ({ signal }) => getTallySubmissions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallySubmissions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetTallySubmissionsQueryResult = NonNullable<Awaited<ReturnType<typeof getTallySubmissions>>>
+export type GetTallySubmissionsQueryError = ErrorType<LiveSourceError>
+
+
+export function useGetTallySubmissions<TData = Awaited<ReturnType<typeof getTallySubmissions>>, TError = ErrorType<LiveSourceError>>(
+ params: undefined |  GetTallySubmissionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySubmissions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallySubmissions>>,
+          TError,
+          Awaited<ReturnType<typeof getTallySubmissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallySubmissions<TData = Awaited<ReturnType<typeof getTallySubmissions>>, TError = ErrorType<LiveSourceError>>(
+ params?: GetTallySubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySubmissions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallySubmissions>>,
+          TError,
+          Awaited<ReturnType<typeof getTallySubmissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallySubmissions<TData = Awaited<ReturnType<typeof getTallySubmissions>>, TError = ErrorType<LiveSourceError>>(
+ params?: GetTallySubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySubmissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List Tally submissions for approved team members
+ */
+
+export function useGetTallySubmissions<TData = Awaited<ReturnType<typeof getTallySubmissions>>, TError = ErrorType<LiveSourceError>>(
+ params?: GetTallySubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySubmissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetTallySubmissionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetTallySubmissionUrl = (id: string,) => {
+
+
+
+
+  return `/api/tally/submissions/${id}`
+}
+
+/**
+ * Requires a signed-in user with a verified email at the approved team domain. Full form answers are returned only for the requested submission.
+ * @summary Open one Tally submission
+ */
+export const getTallySubmission = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<TallySubmissionDetails> => {
+
+  return customFetch<TallySubmissionDetails>(getGetTallySubmissionUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTallySubmissionQueryKey = (id: string,) => {
+    return [
+    `/api/tally/submissions/${id}`
+    ] as const;
+    }
+
+
+export const getGetTallySubmissionQueryOptions = <TData = Awaited<ReturnType<typeof getTallySubmission>>, TError = ErrorType<LiveSourceError>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySubmission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTallySubmissionQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTallySubmission>>> = ({ signal }) => getTallySubmission(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTallySubmission>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetTallySubmissionQueryResult = NonNullable<Awaited<ReturnType<typeof getTallySubmission>>>
+export type GetTallySubmissionQueryError = ErrorType<LiveSourceError>
+
+
+export function useGetTallySubmission<TData = Awaited<ReturnType<typeof getTallySubmission>>, TError = ErrorType<LiveSourceError>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySubmission>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallySubmission>>,
+          TError,
+          Awaited<ReturnType<typeof getTallySubmission>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallySubmission<TData = Awaited<ReturnType<typeof getTallySubmission>>, TError = ErrorType<LiveSourceError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySubmission>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTallySubmission>>,
+          TError,
+          Awaited<ReturnType<typeof getTallySubmission>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTallySubmission<TData = Awaited<ReturnType<typeof getTallySubmission>>, TError = ErrorType<LiveSourceError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySubmission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Open one Tally submission
+ */
+
+export function useGetTallySubmission<TData = Awaited<ReturnType<typeof getTallySubmission>>, TError = ErrorType<LiveSourceError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTallySubmission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetTallySubmissionQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetTallyHistoricalDigestUrl = () => {
 
