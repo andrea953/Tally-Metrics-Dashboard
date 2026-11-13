@@ -1,15 +1,32 @@
 import type { AdHocTracker } from "@workspace/api-client-react";
-import { MessageCircleQuestion } from "lucide-react";
+import { Info, MessageCircleQuestion } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 function fmt(value: number | null | undefined) {
   return value === null || value === undefined ? "Unavailable" : value.toLocaleString("en-CA");
 }
 
-function Metric({ label, value, hint, testId, emphasis }: { label: string; value: number | null; hint: string; testId: string; emphasis?: boolean }) {
+function Metric({ label, value, hint, testId, emphasis, tooltip }: { label: string; value: number | null; hint: string; testId: string; emphasis?: boolean; tooltip?: string }) {
   const unavailable = value === null;
   return (
     <div className={`min-w-0 rounded-xl border p-3.5 ${emphasis ? "border-primary/40 bg-primary/[0.05]" : "border-border bg-background/60"}`}>
-      <dt className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">{label}</dt>
+      <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+        {label}
+        {tooltip && (
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button type="button" aria-label={`What ${label.toLowerCase()} means`} className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Info size={14} aria-hidden="true" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" align="start" className="max-w-80 whitespace-normal text-left text-xs font-normal normal-case leading-5 tracking-normal">
+                {tooltip}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
+      </dt>
       <dd className={`mt-1.5 tabular-nums ${unavailable ? "text-sm font-semibold text-muted-foreground" : "text-2xl font-bold tracking-tight"}`} data-testid={testId}>
         {fmt(value)}
       </dd>
@@ -54,6 +71,7 @@ export function AdHocTrackerCard({ data, loading, periodLabel, plannerLabel }: {
             <Metric label="Requests" value={data.intakeSubmissions} testId="text-adhoc-requests"
               hint={`All planners · includes partials · ${data.completedSubmissions.toLocaleString("en-CA")} completed`} />
             <Metric label="Verified matches" value={data.matchedSubmissions} testId="text-adhoc-matched" emphasis
+              tooltip="Counts completed ad hoc submissions with a valid client email that appears only once in verified Tally history, matched to exactly one non-staff attendee on a confirmed ad hoc calendar event dated on or after submission. Missing or repeated emails and ambiguous attendees are not verified. A match confirms the calendar association, not that the meeting took place or that the request caused it."
               hint={data.eligibleSubmissions === null ? "Match-eligible count unavailable" : `Meeting host: ${plannerLabel} · ${data.eligibleSubmissions.toLocaleString("en-CA")} eligible submissions across all planners`} />
             <Metric label="No verified match" value={data.withoutVerifiedMatch} testId="text-adhoc-unmatched"
               hint={data.notVerifiableSubmissions === null ? "All planners · not proof that no meeting was booked" : `All planners · not proof of no booking · ${data.notVerifiableSubmissions.toLocaleString("en-CA")} not verifiable`} />
