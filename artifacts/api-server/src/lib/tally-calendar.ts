@@ -12,7 +12,8 @@ export const PLANNER_CALENDARS = [
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_EVENTS_PER_CALENDAR = 500;
 const MAX_PAGES_PER_CALENDAR = 4;
-const CONSULTATION_SEARCH_TERMS = ["consult", "consultation", "discovery", "introductory discussion"] as const;
+const CONSULTATION_SEARCH_TERMS = ["consult", "consultation", "discovery", "introductory discussion", "ad hoc", "ad-hoc"] as const;
+export type CalendarConsultationKind = "complimentary" | "ad_hoc";
 
 export type CalendarEvent = {
   id?: string;
@@ -102,6 +103,13 @@ function isApprovedConsultationTitle(summary?: string): boolean {
   return /^Complimentary\s+Consultation\s+with\s+\S/i.test((summary ?? "").trim());
 }
 
+function isAdHocConsultation(event: CalendarEvent): boolean {
+  const title = (event.summary ?? "").trim();
+  return /^Ad[\s-]+Hoc\b/i.test(title) &&
+    /\b(?:consultation|meeting)\b/i.test(title) &&
+    !/\bdiscovery\b/i.test(title);
+}
+
 /** Recognize the alternate scheduler template only with explicit intake evidence. */
 function isApprovedConsultation(event: CalendarEvent): boolean {
   if (isApprovedConsultationTitle(event.summary)) return true;
@@ -144,13 +152,13 @@ function instanceIdentity(event: CalendarEvent): string {
   return "";
 }
 
-export function canonicalConsultations(records: SourcedCalendarEvent[]): Array<{
+export function canonicalConsultations(records: SourcedCalendarEvent[], kind: CalendarConsultationKind = "complimentary"): Array<{
   event: CalendarEvent; planner: string | null; identitySupported: boolean;
 }> {
   const unique = new Map<string, SourcedCalendarEvent[]>();
   for (const record of records) {
     const event = record.event;
-    if (!isApprovedConsultation(event)) continue;
+    if (!(kind === "ad_hoc" ? isAdHocConsultation(event) : isApprovedConsultation(event))) continue;
     if (!event.id) throw new Error("A consultation event has no identity");
     const identity = event.iCalUID
       ? `uid:${event.iCalUID}|${instanceIdentity(event)}`
@@ -177,7 +185,7 @@ export function canonicalConsultations(records: SourcedCalendarEvent[]): Array<{
       .sort((a, b) => (b.event.updated ?? "").localeCompare(a.event.updated ?? "") ||
         Number(b.event.status === "cancelled") - Number(a.event.status === "cancelled"))[0];
     if (authoritative.event.status !== "confirmed" ||
-        !isApprovedConsultation(authoritative.event)) continue;
+        !(kind === "ad_hoc" ? isAdHocConsultation(authoritative.event) : isApprovedConsultation(authoritative.event))) continue;
     const owner = authoritative.event.organizer?.email?.trim().toLowerCase();
     // Guest copies alone cannot establish an owner's current cancellation state.
     const knownOwner = PLANNER_CALENDARS.some(c => c.id === owner);
@@ -368,7 +376,7 @@ export async function fetchCalendarHistory(
   const allRecords = records.flat();
   const approvedRecords = new Map<string, SourcedCalendarEvent>();
   for (const record of allRecords) {
-    if (!isApprovedConsultation(record.event)) continue;
+    if (!isApprovedConsultation(record.event) && !isAdHocConsultation(record.event)) continue;
     const key = `${record.calendarId}|${record.event.id}`;
     const previous = approvedRecords.get(key);
     if (!previous || (record.event.updated ?? "") > (previous.event.updated ?? "")) {

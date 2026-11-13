@@ -1,6 +1,7 @@
 import { torontoDate } from "./tally-slack";
 import type { TallySourceHistory } from "./tally-source";
 import type { SubmissionBooking } from "./tally-matching";
+import { consultationTypeFromRelationship } from "./consultation-types";
 
 export const REMINDER_SENDER = "ea@moderncents.ca";
 export function canApproveReminder(email: unknown): boolean {
@@ -29,6 +30,11 @@ export function buildReminderCandidate(
 ) {
   const record = history.records.find(record => record.id === id);
   if (!record || !record.completed) return null;
+  // Ad hoc scheduling requires different links and is not authorized for this
+  // complimentary-reminder workflow, including already-prepared draft sends.
+  if (record.consultationType === "ad_hoc" || record.answers.some(answer =>
+    answer.question === "Relationship" &&
+    consultationTypeFromRelationship(answer.answer) === "ad_hoc")) return null;
   const timestamp = Date.parse(record.submittedAt);
   if (torontoDate(record.submittedAt) < scopeStart || !Number.isFinite(timestamp) ||
       now.getTime() - timestamp < 24 * 60 * 60 * 1000) return null;

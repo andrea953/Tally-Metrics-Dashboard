@@ -33,6 +33,7 @@ import { requireTeamMember } from "../middlewares/require-team-member";
 import { withReferralCorrections } from "../lib/tally-referral-corrections";
 import { sentReminderCount } from "../lib/booking-reminders";
 import { calendarBuckets, prospectPlanner, reportingContext, validReportingPeriod } from "../lib/reporting-periods";
+import { summarizeAdHoc } from "../lib/adhoc-tracker";
 
 const router: IRouter = Router();
 router.use(requireTeamMember);
@@ -228,6 +229,8 @@ async function getDataset(req: Request) {
   return {
     sourceStatus,
     summary: {
+      adHocTracker: tallyHistory
+        ? summarizeAdHoc(tallyHistory, calendarHistory?.records, start, end, planner) : null,
       reporting: { ...context, startDate: start, endDate: addDays(end, -1) },
       periodLabel,
       generatedAt: new Date().toISOString(),

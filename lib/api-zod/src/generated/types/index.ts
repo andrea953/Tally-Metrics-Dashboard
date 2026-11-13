@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adHocTracker';
+export * from './adHocTrackerByPlannerItem';
 export * from './bookingReminder';
 export * from './bookingReminderApproval';
 export * from './bookingReminderEdit';
@@ -57,6 +59,7 @@ export * from './tallySubmissionDetails';
 export * from './tallySubmissionsPage';
 export * from './tallySubmissionSummary';
 export * from './tallySubmissionSummaryBookingStatus';
+export * from './tallySubmissionSummaryConsultationType';
 export * from './tallySummary';
 export * from './tallySummaryCalendarSourceStatus';
 export * from './tallySummaryComparisons';

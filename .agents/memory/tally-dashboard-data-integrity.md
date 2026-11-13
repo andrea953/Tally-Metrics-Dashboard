@@ -29,6 +29,12 @@ Planner bookings and EA follow-ups are tracked in Superadvisor.
 
 **How to apply:** Use verified Superadvisor records for EA follow-up status and lead-level booking outcomes. Slack intake notifications cannot establish either on their own. Calendar appointment totals are a separate authorized source, as described below.
 
+The Relationship choice “I just have a couple of questions that I'm seeking advice on.” routes to an Ad Hoc Consultation, not a complimentary consultation.
+
+**Why:** The user explicitly identified this routing rule and requested separate ad hoc booking tracking.
+
+**How to apply:** Classify only the structured Relationship response, not narrative mentions of advice or ad hoc work. Match ad hoc consultations separately from complimentary consultations, using confirmed ad hoc calendar events and the same strict client-email identity checks. The user says ad hoc prospects do not need an intake planner: request and unmatched totals stay planner-neutral; attribute verified matches and bookings only to the actual meeting host. Do not show an unassigned-intake breakdown for ad hoc consultations. Do not send complimentary-booking reminder links to ad hoc prospects; an ad hoc reminder workflow has not been authorized.
+
 Use all four planner Google calendars for confirmed events named “Complimentary Consultation with ______”, plus the verified branded introductory scheduler format. Exclude unrelated meetings and cancelled events, and count shared calendar copies only once.
 
 **Why:** The user explicitly chose all four planner calendars and supplied this consultation naming pattern. A user-confirmed missed consultation established that the scheduler also creates “[client] with [planner full name] at Modern Cents” events; relying on the original prefix alone undercounts genuine intake bookings.

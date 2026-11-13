@@ -1,5 +1,6 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
 import { normalizeClientEmail } from "./tally-matching";
+import { consultationTypeFromRelationship, type ConsultationType } from "./consultation-types";
 import {
   categorizeReferralSource,
   sanitizeReferralSourceForReview,
@@ -32,6 +33,7 @@ export type TallySourceHistory = TallySlackHistory & {
     id: string;
     submittedAt: string;
     completed: boolean;
+    consultationType?: ConsultationType;
     preference: string;
     assignment: string;
     referralSource: ReferralSourceCategory;
@@ -177,6 +179,7 @@ export async function fetchTallySource(
       id: s.id,
       submittedAt: timestamp,
       completed: s.isCompleted,
+      consultationType: consultationTypeFromRelationship(fields["Relationship"]),
       preference,
       assignment,
       referralSource,

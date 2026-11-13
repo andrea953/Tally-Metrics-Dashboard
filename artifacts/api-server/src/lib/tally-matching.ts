@@ -1,4 +1,4 @@
-import type { SourcedCalendarEvent } from "./tally-calendar";
+import type { CalendarConsultationKind, SourcedCalendarEvent } from "./tally-calendar";
 import { canonicalConsultations } from "./tally-calendar";
 
 /** Private, server-only identity records. Never serialize these to an API or disk. */
@@ -62,6 +62,7 @@ export type SubmissionBooking = {
 export function matchSubmissionBookings(
   submissions: TallySubmission[],
   records?: SourcedCalendarEvent[],
+  kind: CalendarConsultationKind = "complimentary",
 ): Map<string, SubmissionBooking> {
   const results = new Map<string, SubmissionBooking>();
   if (!records) {
@@ -83,7 +84,7 @@ export function matchSubmissionBookings(
   }
 
   const eventsByEmail = new Map<string, Array<{ at: number; planner: string | null }>>();
-  for (const { event, planner, identitySupported } of canonicalConsultations(records)) {
+  for (const { event, planner, identitySupported } of canonicalConsultations(records, kind)) {
     if (!identitySupported || event.attendeesOmitted || !event.attendees?.length ||
         event.attendees.some(attendee => !attendee.organizer && !attendee.resource &&
           (!attendee.email || (!attendee.email.trim().toLowerCase().endsWith("@moderncents.ca") &&

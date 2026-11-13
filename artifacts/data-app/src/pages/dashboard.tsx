@@ -14,6 +14,7 @@ import { ReferralSourceReviewCard } from "@/components/referral-source-review";
 import { PlannersTable } from "@/components/data-tables";
 import { DigestDetails } from "@/components/digest-details";
 import { HistoricalDigestCard } from "@/components/historical-digest";
+import { AdHocTrackerCard } from "@/components/ad-hoc-tracker";
 import { DATA_SOURCES } from "@/lib/constants";
 import { Link } from "wouter";
 import { ArrowRight, ClipboardList, LogOut } from "lucide-react";
@@ -238,6 +239,12 @@ export default function Dashboard() {
           periodLabel={summaryQuery.data?.periodLabel}
           plannerLabel={plannerLabel}
           matchingDetail={summaryQuery.data?.matching?.detail}
+        />
+        <AdHocTrackerCard
+          data={summaryQuery.data?.adHocTracker}
+          loading={loading}
+          periodLabel={summaryQuery.data?.periodLabel}
+          plannerLabel={plannerLabel}
         />
         <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
 

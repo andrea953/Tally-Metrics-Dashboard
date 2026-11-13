@@ -28,17 +28,20 @@ async function getBookingMatches(req: Request, history: Awaited<ReturnType<typeo
   } catch (error) {
     req.log.warn({ err: error }, "Google Calendar consultation sync failed; submission booking statuses unavailable");
   }
-  return matchSubmissionBookings(history.submissions, calendarRecords);
+  return {
+    complimentary: matchSubmissionBookings(history.submissions, calendarRecords),
+    ad_hoc: matchSubmissionBookings(history.submissions, calendarRecords, "ad_hoc"),
+  };
 }
 
 function bookingForRecord(
   record: Awaited<ReturnType<typeof getTallySourceHistory>>["records"][number],
-  matches: Map<string, SubmissionBooking>,
+  matches: Awaited<ReturnType<typeof getBookingMatches>>,
 ): SubmissionBooking {
   if (!record.completed) {
     return { bookingStatus: "partial_submission", meetingAt: null, meetingPlanner: null };
   }
-  return matches.get(record.id) ?? {
+  return (record.consultationType === "ad_hoc" ? matches.ad_hoc : matches.complimentary).get(record.id) ?? {
     bookingStatus: "not_verifiable",
     meetingAt: null,
     meetingPlanner: null,
@@ -71,6 +74,7 @@ router.get(
         completed: record.completed,
         preference: record.preference,
         assignment: record.assignment,
+        consultationType: record.consultationType ?? "unspecified",
         ...bookingForRecord(record, bookingMatches),
       }));
 
@@ -114,6 +118,7 @@ router.get(
         completed: record.completed,
         preference: record.preference,
         assignment: record.assignment,
+        consultationType: record.consultationType ?? "unspecified",
         ...bookingForRecord(record, bookingMatches),
         answers: record.answers,
       }));

@@ -38,6 +38,7 @@ export const GetTallySubmissionsResponse = zod.object({
   "preference": zod.string(),
   "assignment": zod.string(),
   "bookingStatus": zod.enum(['verified_booked', 'no_verified_match', 'not_verifiable', 'calendar_unavailable', 'partial_submission']).describe('A confirmed email-based calendar association, or a neutral status when one cannot be established.'),
+  "consultationType": zod.enum(['complimentary', 'ad_hoc', 'unspecified']).describe('Structured Relationship routing; booking status and meeting metadata refer to this consultation type.'),
   "meetingAt": zod.coerce.date().nullable(),
   "meetingPlanner": zod.string().nullable()
 })),
@@ -72,6 +73,7 @@ export const GetTallySubmissionResponse = zod.object({
   "preference": zod.string(),
   "assignment": zod.string(),
   "bookingStatus": zod.enum(['verified_booked', 'no_verified_match', 'not_verifiable', 'calendar_unavailable', 'partial_submission']).describe('A confirmed email-based calendar association, or a neutral status when one cannot be established.'),
+  "consultationType": zod.enum(['complimentary', 'ad_hoc', 'unspecified']).describe('Structured Relationship routing; booking status and meeting metadata refer to this consultation type.'),
   "meetingAt": zod.coerce.date().nullable(),
   "meetingPlanner": zod.string().nullable()
 }).and(zod.object({
@@ -174,6 +176,21 @@ export const getTallySummaryResponseReferralSourceTrendsOneAnnualItemSourcesItem
 
 
 export const GetTallySummaryResponse = zod.object({
+  "adHocTracker": zod.union([zod.object({
+  "intakeSubmissions": zod.int(),
+  "completedSubmissions": zod.int(),
+  "eligibleSubmissions": zod.int().nullable(),
+  "matchedSubmissions": zod.int().nullable(),
+  "withoutVerifiedMatch": zod.int().nullable(),
+  "notVerifiableSubmissions": zod.int().nullable(),
+  "calendarBookings": zod.int().nullable(),
+  "unattributedCalendarBookings": zod.int().nullable(),
+  "byPlanner": zod.array(zod.object({
+  "planner": zod.string(),
+  "matchedSubmissions": zod.int().nullable(),
+  "calendarBookings": zod.int().nullable()
+}))
+}).describe('Ad hoc requests use the selected reporting window without intake planner attribution. Verified matches and calendar bookings filter by actual meeting host. Matches may be later than the intake window.'),zod.null()]),
   "reporting": zod.object({
   "range": zod.string(),
   "planner": zod.string(),

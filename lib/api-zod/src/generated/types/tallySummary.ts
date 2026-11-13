@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AdHocTracker } from './adHocTracker';
 import type { CalendarDiagnostics } from './calendarDiagnostics';
 import type { HistoricalDigest } from './historicalDigest';
 import type { PreferenceMetric } from './preferenceMetric';
@@ -20,6 +21,7 @@ import type { TallySummarySourceStatus } from './tallySummarySourceStatus';
 import type { TallySummarySubmissionSourceStatus } from './tallySummarySubmissionSourceStatus';
 
 export interface TallySummary {
+  adHocTracker: AdHocTracker | null;
   reporting: ReportingContext;
   periodLabel: string;
   generatedAt: Date;

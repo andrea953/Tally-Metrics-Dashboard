@@ -558,12 +558,16 @@ components:
           type: string
           enum: [verified_booked, no_verified_match, not_verifiable, calendar_unavailable, partial_submission]
           description: A confirmed email-based calendar association, or a neutral status when one cannot be established.
+        consultationType:
+          type: string
+          enum: [complimentary, ad_hoc, unspecified]
+          description: Structured Relationship routing; booking status and meeting metadata refer to this consultation type.
         meetingAt:
           type: [string, "null"]
           format: date-time
         meetingPlanner:
           type: [string, "null"]
-      required: [id, submittedAt, completed, preference, assignment, bookingStatus, meetingAt, meetingPlanner]
+      required: [id, submittedAt, completed, preference, assignment, consultationType, bookingStatus, meetingAt, meetingPlanner]
     TallySubmissionsPage:
       type: object
       properties:
@@ -604,9 +608,46 @@ components:
           type: string
       required:
         - status
+    AdHocTracker:
+      type: object
+      description: Ad hoc requests use the selected reporting window without intake planner attribution. Verified matches and calendar bookings filter by actual meeting host. Matches may be later than the intake window.
+      properties:
+        intakeSubmissions:
+          type: integer
+        completedSubmissions:
+          type: integer
+        eligibleSubmissions:
+          type: [integer, "null"]
+        matchedSubmissions:
+          type: [integer, "null"]
+        withoutVerifiedMatch:
+          type: [integer, "null"]
+        notVerifiableSubmissions:
+          type: [integer, "null"]
+        calendarBookings:
+          type: [integer, "null"]
+        unattributedCalendarBookings:
+          type: [integer, "null"]
+        byPlanner:
+          type: array
+          items:
+            type: object
+            properties:
+              planner:
+                type: string
+              matchedSubmissions:
+                type: [integer, "null"]
+              calendarBookings:
+                type: [integer, "null"]
+            required: [planner, matchedSubmissions, calendarBookings]
+      required: [intakeSubmissions, completedSubmissions, eligibleSubmissions, matchedSubmissions, withoutVerifiedMatch, notVerifiableSubmissions, calendarBookings, unattributedCalendarBookings, byPlanner]
     TallySummary:
       type: object
       properties:
+        adHocTracker:
+          anyOf:
+            - $ref: "#/components/schemas/AdHocTracker"
+            - type: "null"
         reporting:
           $ref: "#/components/schemas/ReportingContext"
         periodLabel:
@@ -727,6 +768,7 @@ components:
       required:
         - reporting
         - periodLabel
+        - adHocTracker
         - generatedAt
         - sourceStatus
         - sourceVerifiedAt

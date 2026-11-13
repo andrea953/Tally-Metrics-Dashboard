@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { TallySubmissionSummaryBookingStatus } from './tallySubmissionSummaryBookingStatus';
+import type { TallySubmissionSummaryConsultationType } from './tallySubmissionSummaryConsultationType';
 
 export interface TallySubmissionSummary {
   /** @maxLength 100 */
@@ -16,6 +17,8 @@ export interface TallySubmissionSummary {
   assignment: string;
   /** A confirmed email-based calendar association, or a neutral status when one cannot be established. */
   bookingStatus: TallySubmissionSummaryBookingStatus;
+  /** Structured Relationship routing; booking status and meeting metadata refer to this consultation type. */
+  consultationType: TallySubmissionSummaryConsultationType;
   /** @nullable */
   meetingAt: Date | null;
   /** @nullable */

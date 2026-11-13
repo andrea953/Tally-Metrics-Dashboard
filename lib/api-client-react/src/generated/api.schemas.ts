@@ -133,6 +133,18 @@ export const TallySubmissionSummaryBookingStatus = {
   partial_submission: 'partial_submission',
 } as const;
 
+/**
+ * Structured Relationship routing; booking status and meeting metadata refer to this consultation type.
+ */
+export type TallySubmissionSummaryConsultationType = typeof TallySubmissionSummaryConsultationType[keyof typeof TallySubmissionSummaryConsultationType];
+
+
+export const TallySubmissionSummaryConsultationType = {
+  complimentary: 'complimentary',
+  ad_hoc: 'ad_hoc',
+  unspecified: 'unspecified',
+} as const;
+
 export interface TallySubmissionSummary {
   /** @maxLength 100 */
   id: string;
@@ -142,6 +154,8 @@ export interface TallySubmissionSummary {
   assignment: string;
   /** A confirmed email-based calendar association, or a neutral status when one cannot be established. */
   bookingStatus: TallySubmissionSummaryBookingStatus;
+  /** Structured Relationship routing; booking status and meeting metadata refer to this consultation type. */
+  consultationType: TallySubmissionSummaryConsultationType;
   /** @nullable */
   meetingAt: string | null;
   /** @nullable */
@@ -166,6 +180,35 @@ export type TallySubmissionDetails = TallySubmissionSummary & {
 
 export interface HealthStatus {
   status: string;
+}
+
+export type AdHocTrackerByPlannerItem = {
+  planner: string;
+  /** @nullable */
+  matchedSubmissions: number | null;
+  /** @nullable */
+  calendarBookings: number | null;
+};
+
+/**
+ * Ad hoc requests use the selected reporting window without intake planner attribution. Verified matches and calendar bookings filter by actual meeting host. Matches may be later than the intake window.
+ */
+export interface AdHocTracker {
+  intakeSubmissions: number;
+  completedSubmissions: number;
+  /** @nullable */
+  eligibleSubmissions: number | null;
+  /** @nullable */
+  matchedSubmissions: number | null;
+  /** @nullable */
+  withoutVerifiedMatch: number | null;
+  /** @nullable */
+  notVerifiableSubmissions: number | null;
+  /** @nullable */
+  calendarBookings: number | null;
+  /** @nullable */
+  unattributedCalendarBookings: number | null;
+  byPlanner: AdHocTrackerByPlannerItem[];
 }
 
 export type TallySummarySourceStatus = typeof TallySummarySourceStatus[keyof typeof TallySummarySourceStatus];
@@ -401,6 +444,7 @@ export interface HistoricalDigest {
 }
 
 export interface TallySummary {
+  adHocTracker: AdHocTracker | null;
   reporting: ReportingContext;
   periodLabel: string;
   generatedAt: string;

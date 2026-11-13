@@ -207,14 +207,14 @@ test("follows pagination even after an empty page and scopes every request", asy
     assert.equal(url.searchParams.get("timeMin"), "2026-08-01T04:00:00.000Z");
     assert.equal(url.searchParams.get("timeMax"), "2026-10-12T04:00:00.000Z");
     assert.equal(url.searchParams.get("showDeleted"), "true");
-    assert(["consult", "consultation", "discovery", "introductory discussion"].includes(url.searchParams.get("q") ?? ""));
+    assert(["consult", "consultation", "discovery", "introductory discussion", "ad hoc", "ad-hoc"].includes(url.searchParams.get("q") ?? ""));
     assert(url.searchParams.get("fields")?.includes("attendees("));
     if (path.includes("andrea%40") && !url.searchParams.has("pageToken")) {
       return Response.json({ items: [], nextPageToken: "next-page" });
     }
     return Response.json(path.includes("andrea%40") ? { items: [record("Andrea").event] } : {});
   });
-  assert.equal(paths.length, 20);
+  assert.equal(paths.length, 30);
   assert.equal(history.days[0].bookings, 1);
 });
 

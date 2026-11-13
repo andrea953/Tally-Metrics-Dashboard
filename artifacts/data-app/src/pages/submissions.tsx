@@ -78,6 +78,22 @@ function bookingStatusClass(status: string) {
   }
 }
 
+function consultationLabel(type: string) {
+  switch (type) {
+    case "ad_hoc": return "Ad hoc";
+    case "complimentary": return "Complimentary";
+    default: return "Unspecified type";
+  }
+}
+
+function bookingTypeNote(type: string) {
+  return type === "ad_hoc"
+    ? "Ad hoc request: Relationship answer “I just have a couple of questions that I’m seeking advice on.” Status refers to a confirmed ad hoc meeting matched by the client email. A missing match is not proof that no meeting exists."
+    : type === "complimentary"
+      ? "Status refers to a confirmed complimentary-consultation event matched by the client email. A missing match is not proof that no meeting exists."
+      : "Consultation type could not be determined from the Relationship answer. A missing match is not proof that no meeting exists.";
+}
+
 function formatMeetingDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -141,7 +157,7 @@ export default function Submissions() {
               </div>
               <h1 id="submissions-heading" className="mt-4 text-3xl font-bold tracking-tight sm:text-[38px]">Tally submissions</h1>
               <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-                Open a record to view its answers. Calendar matches require a unique client email; no verified match does not confirm that no meeting was booked.
+                Open a record to view its answers. Booking status is specific to each record’s consultation type (ad hoc or complimentary). Calendar matches require a unique client email; no verified match does not confirm that no meeting was booked.
               </p>
               {listQuery.data && (
                 <p className="mt-2 text-xs text-muted-foreground" data-testid="text-submission-coverage">
@@ -224,8 +240,9 @@ export default function Submissions() {
                         <span className="flex min-w-0 items-center justify-between gap-2 sm:block">
                           <span className="block shrink-0 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">Meeting</span>
                           <span className="min-w-0 text-right sm:text-left">
+                            <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground" data-testid={`text-consultation-type-${record.id}`}>{consultationLabel(record.consultationType)}</span>
                             <span className={`inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-xs font-semibold ${bookingStatusClass(record.bookingStatus)}`} data-testid={`status-booking-${record.id}`}>
-                              {bookingStatusLabel(record.bookingStatus)}
+                              <span className="sr-only">{consultationLabel(record.consultationType)} booking: </span>{bookingStatusLabel(record.bookingStatus)}
                             </span>
                             {record.meetingAt && (
                               <span className="mt-1 block text-xs text-muted-foreground" data-testid={`text-booking-date-${record.id}`}>
@@ -237,11 +254,11 @@ export default function Submissions() {
                         </span>
                         <span className="flex items-center justify-between gap-2 sm:block">
                           <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">Client preference</span>
-                          <span className="max-w-full truncate text-sm text-foreground" title={record.preference} data-testid={`text-preference-${record.id}`}>{record.preference || "Not specified"}</span>
+                          <span className="max-w-full truncate text-sm text-foreground" title={record.consultationType === "ad_hoc" ? "No intake planner required" : record.preference} data-testid={`text-preference-${record.id}`}>{record.consultationType === "ad_hoc" ? "Not required" : record.preference || "Not specified"}</span>
                         </span>
                         <span className="flex items-center justify-between gap-2 sm:block">
                           <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">Assigned planner</span>
-                          <span className="max-w-full truncate text-sm text-muted-foreground" title={record.assignment} data-testid={`text-assignment-${record.id}`}>{record.assignment || "Unassigned"}</span>
+                          <span className="max-w-full truncate text-sm text-muted-foreground" title={record.consultationType === "ad_hoc" ? "No intake planner required" : record.assignment} data-testid={`text-assignment-${record.id}`}>{record.consultationType === "ad_hoc" ? "Not required" : record.assignment || "Unassigned"}</span>
                         </span>
                         <span className="hidden justify-end text-muted-foreground sm:flex">
                           <ArrowRight size={16} aria-hidden="true" className={active ? "rotate-90 text-primary" : ""} />
@@ -300,12 +317,12 @@ export default function Submissions() {
                         <ChevronLeft size={17} aria-hidden="true" />
                       </button>
                     </div>
-                    <div className="mt-5 grid grid-cols-1 gap-3 border-y border-border py-4 text-sm sm:grid-cols-2">
+                    {detailQuery.data.consultationType !== "ad_hoc" && <div className="mt-5 grid grid-cols-1 gap-3 border-y border-border py-4 text-sm sm:grid-cols-2">
                       <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Client preference</p><p className="mt-1 font-medium">{detailQuery.data.preference || "Not specified"}</p></div>
                       <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assigned planner</p><p className="mt-1 font-medium">{detailQuery.data.assignment || "Unassigned"}</p></div>
-                    </div>
+                    </div>}
                     <section className="mt-4 rounded-xl border border-border bg-background/70 p-4" aria-label="Calendar booking match">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Meeting booking</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground" data-testid={`detail-consultation-type-${detailQuery.data.id}`}>{consultationLabel(detailQuery.data.consultationType)} meeting booking</p>
                       <p className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${bookingStatusClass(detailQuery.data.bookingStatus)}`} data-testid={`detail-booking-status-${detailQuery.data.id}`}>
                         {bookingStatusLabel(detailQuery.data.bookingStatus)}
                       </p>
@@ -316,7 +333,7 @@ export default function Submissions() {
                         </p>
                       )}
                       <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                        Matches use the client email on the submission and a confirmed complimentary-consultation event. A missing match is not proof that no meeting exists.
+                        {bookingTypeNote(detailQuery.data.consultationType)}
                       </p>
                     </section>
                     {detailQuery.data.answers.length ? (
