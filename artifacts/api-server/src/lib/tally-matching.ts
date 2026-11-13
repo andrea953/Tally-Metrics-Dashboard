@@ -29,9 +29,18 @@ export type SubmissionMatching = {
   conversionRate: number | null;
   byPreference: Record<string, number> | null;
   eligibleByPreference: Record<string, number>;
+  matchedByReferralSource: Record<string, number> | null;
+  eligibleByReferralSource: Record<string, number>;
   missingIdentityEvents: number;
   ambiguousIdentityEvents: number;
 };
+
+const torontoDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Toronto",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 
 export type SubmissionBookingStatus =
   | "verified_booked"
@@ -135,14 +144,23 @@ export function matchSubmissions(
   records: SourcedCalendarEvent[],
   start: string,
   end: string,
+  referralSourceBySubmissionId?: ReadonlyMap<string, string>,
 ): SubmissionMatching {
   const submissions = [...new Map(allSubmissions.map(s => [s.id, s])).values()];
   const emailCounts = new Map<string, number>();
   for (const s of submissions) if (s.email) emailCounts.set(s.email, (emailCounts.get(s.email) ?? 0) + 1);
-  const selected = submissions.filter(s => s.weekStart < end && s.weekStart >= start);
+  const selected = submissions.filter(s => {
+    const date = torontoDateFormatter.format(new Date(s.submittedAt));
+    return date >= start && date < end;
+  });
   const eligible = selected.filter(s => s.email && emailCounts.get(s.email) === 1);
   const eligibleByPreference: Record<string, number> = {};
-  for (const s of eligible) eligibleByPreference[s.preference] = (eligibleByPreference[s.preference] ?? 0) + 1;
+  const eligibleByReferralSource: Record<string, number> = {};
+  for (const s of eligible) {
+    eligibleByPreference[s.preference] = (eligibleByPreference[s.preference] ?? 0) + 1;
+    const category = referralSourceBySubmissionId?.get(s.id) ?? "Not specified";
+    eligibleByReferralSource[category] = (eligibleByReferralSource[category] ?? 0) + 1;
+  }
   const eventsByEmail = new Map<string, number[]>();
   let missingIdentityEvents = 0;
   let ambiguousIdentityEvents = 0;
@@ -176,23 +194,28 @@ export function matchSubmissions(
     eventsByEmail.set(email, starts);
   }
   const byPreference: Record<string, number> = {};
+  const matchedByReferralSource: Record<string, number> = {};
   let matchedSubmissions = 0;
   for (const s of eligible) {
     if ((eventsByEmail.get(s.email!) ?? []).some(t => t >= Date.parse(s.submittedAt))) {
       matchedSubmissions++;
       byPreference[s.preference] = (byPreference[s.preference] ?? 0) + 1;
+      const category = referralSourceBySubmissionId?.get(s.id) ?? "Not specified";
+      matchedByReferralSource[category] = (matchedByReferralSource[category] ?? 0) + 1;
     }
   }
   // No client attendee coverage is not evidence that every lead failed to book.
-  const available = eligible.length > 0 && (eventsByEmail.size > 0 || consultations.length === 0);
+  const available = eventsByEmail.size > 0 || consultations.length === 0;
   return {
     eligibleSubmissions: eligible.length,
     excludedSubmissions: selected.length - eligible.length,
     matchedSubmissions: available ? matchedSubmissions : null,
     withoutVerifiedMatch: available ? eligible.length - matchedSubmissions : null,
-    conversionRate: available ? Number((100 * matchedSubmissions / eligible.length).toFixed(1)) : null,
+    conversionRate: available && eligible.length > 0 ? Number((100 * matchedSubmissions / eligible.length).toFixed(1)) : null,
     byPreference: available ? byPreference : null,
     eligibleByPreference,
+    matchedByReferralSource: available ? matchedByReferralSource : null,
+    eligibleByReferralSource,
     missingIdentityEvents,
     ambiguousIdentityEvents,
   };

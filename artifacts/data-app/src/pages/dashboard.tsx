@@ -8,7 +8,7 @@ import {
 } from "@workspace/api-client-react";
 import { DarkModeToggle, PdfExportButton, SplitRefreshButton } from "@/components/dashboard-controls";
 import { KpiCards } from "@/components/kpis";
-import { TrendsChart, PlannerBarChart, ReferralSourceChart } from "@/components/charts";
+import { TrendsChart, PlannerBarChart, ReferralSourceChart, ReferralSourceMatchChart } from "@/components/charts";
 import { ReferralSourceReviewCard } from "@/components/referral-source-review";
 import { PlannersTable } from "@/components/data-tables";
 import { DigestDetails } from "@/components/digest-details";
@@ -224,6 +224,13 @@ export default function Dashboard() {
           data={summaryQuery.data?.referralSourceReview ?? null}
           loading={loading}
           periodLabel={summaryQuery.data?.periodLabel}
+        />
+        <ReferralSourceMatchChart
+          data={summaryQuery.data?.referralSourceMatches ?? null}
+          loading={loading}
+          isDark={isDark}
+          periodLabel={summaryQuery.data?.periodLabel}
+          matchingDetail={summaryQuery.data?.matching?.detail}
         />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />

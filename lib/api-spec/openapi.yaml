@@ -415,6 +415,13 @@ components:
                 $ref: "#/components/schemas/ReferralSourceMetric"
             - type: "null"
           description: Rule-based broad categories derived from the exact Referral source Tally field; null when full Tally history is unavailable.
+        referralSourceMatches:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ReferralSourceMatchMetric"
+            - type: "null"
+          description: Eligible completed submissions and verified consultation matches by referral category; null when full Tally or calendar history is unavailable.
         referralSourceReview:
           oneOf:
             - $ref: "#/components/schemas/ReferralSourceReview"
@@ -468,6 +475,7 @@ components:
         - matching
         - themes
         - referralSources
+        - referralSourceMatches
         - referralSourceReview
         - preferenceBreakdown
         - historicalDigest
@@ -565,6 +573,32 @@ components:
           type: string
           maxLength: 400
       required: [id, submittedAt, completed, preference, assignment, category, answer]
+    ReferralSourceMatchMetric:
+      type: object
+      properties:
+        category:
+          type: string
+          enum:
+            - AOP.ca
+            - Reddit
+            - Facebook (forum)
+            - Referral
+            - Google search/internet search
+            - AI
+            - Media
+            - FPAC
+            - Other website redirect
+            - Multiple sources
+            - Needs review
+            - Other
+            - Not specified
+        eligibleSubmissions:
+          type: integer
+          minimum: 0
+        matchedSubmissions:
+          type: integer
+          minimum: 0
+      required: [category, eligibleSubmissions, matchedSubmissions]
     HistoricalDigest:
       type: object
       properties:

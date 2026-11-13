@@ -166,6 +166,33 @@ export interface ReferralSourceMetric {
   submissions: number;
 }
 
+export type ReferralSourceMatchMetricCategory = typeof ReferralSourceMatchMetricCategory[keyof typeof ReferralSourceMatchMetricCategory];
+
+
+export const ReferralSourceMatchMetricCategory = {
+  AOPca: 'AOP.ca',
+  Reddit: 'Reddit',
+  'Facebook_(forum)': 'Facebook (forum)',
+  Referral: 'Referral',
+  'Google_search/internet_search': 'Google search/internet search',
+  AI: 'AI',
+  Media: 'Media',
+  FPAC: 'FPAC',
+  Other_website_redirect: 'Other website redirect',
+  Multiple_sources: 'Multiple sources',
+  Needs_review: 'Needs review',
+  Other: 'Other',
+  Not_specified: 'Not specified',
+} as const;
+
+export interface ReferralSourceMatchMetric {
+  category: ReferralSourceMatchMetricCategory;
+  /** @minimum 0 */
+  eligibleSubmissions: number;
+  /** @minimum 0 */
+  matchedSubmissions: number;
+}
+
 export type ReferralSourceReviewItemCategory = typeof ReferralSourceReviewItemCategory[keyof typeof ReferralSourceReviewItemCategory];
 
 
@@ -288,6 +315,8 @@ export interface TallySummary {
   themes: string[];
   /** Rule-based broad categories derived from the exact Referral source Tally field; null when full Tally history is unavailable. */
   referralSources: ReferralSourceMetric[] | null;
+  /** Eligible completed submissions and verified consultation matches by referral category; null when full Tally or calendar history is unavailable. */
+  referralSourceMatches: ReferralSourceMatchMetric[] | null;
   /** Latest mixed or uncategorized referral answers for signed-in team review; null when full Tally history is unavailable. */
   referralSourceReview: ReferralSourceReview | null;
   preferenceBreakdown: PreferenceMetric[];

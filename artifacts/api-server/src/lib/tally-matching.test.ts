@@ -62,7 +62,7 @@ test("matches later-week appointments once, by selected preference, not calendar
 });
 
 test("excludes repeated client emails across history and missing emails from the denominator", () => {
-  const prior = { ...lead, id: "prior", weekStart: "2026-09-28" };
+  const prior = { ...lead, id: "prior", submittedAt: "2026-10-01T12:00:00Z", weekStart: "2026-09-28" };
   const missing = { ...lead, id: "missing", email: null };
   const unique = { ...lead, id: "unique", email: "unique@example.invalid", preference: "No preference" };
   const result = match([lead, prior, missing, unique]);
@@ -114,10 +114,50 @@ test("cancelled owner overrides a stale guest copy, rescheduled consultations us
 });
 
 test("only selected submission cohorts enter the observed match rate", () => {
-  const other = { ...lead, id: "outside", weekStart: "2026-10-12", email: "outside@example.invalid" };
+  const other = { ...lead, id: "outside", submittedAt: "2026-10-12T12:00:00Z", weekStart: "2026-10-12", email: "outside@example.invalid" };
   assert.equal(match([lead, other]).eligibleSubmissions, 1);
-  const before = { ...lead, id: "before", weekStart: "2026-09-28", email: "before@example.invalid" };
+  const before = { ...lead, id: "before", submittedAt: "2026-10-04T12:00:00Z", weekStart: "2026-09-28", email: "before@example.invalid" };
   assert.equal(match([lead, before]).eligibleSubmissions, 1);
+});
+
+test("referral-category counts include only eligible completed submissions in the exact window", () => {
+  const onlineSearch = {
+    ...lead,
+    id: "search",
+    submittedAt: "2026-10-11T12:00:00Z",
+    email: "search@example.invalid",
+  };
+  const beforeWindow = {
+    ...lead,
+    id: "before-window",
+    submittedAt: "2026-10-04T12:00:00Z",
+    email: "before@example.invalid",
+  };
+  const endBoundary = {
+    ...lead,
+    id: "end-boundary",
+    submittedAt: "2026-10-12T04:00:00Z",
+    email: "after@example.invalid",
+  };
+  const result = matchSubmissions(
+    [lead, onlineSearch, beforeWindow, endBoundary],
+    [appointment()],
+    "2026-10-05",
+    "2026-10-12",
+    new Map([
+      [lead.id, "Personal referral"],
+      [onlineSearch.id, "Online search"],
+      [beforeWindow.id, "Other"],
+      [endBoundary.id, "Social media"],
+    ]),
+  );
+  assert.equal(result.eligibleSubmissions, 2);
+  assert.deepEqual(result.eligibleByReferralSource, {
+    "Personal referral": 1,
+    "Online search": 1,
+  });
+  assert.deepEqual(result.matchedByReferralSource, { "Personal referral": 1 });
+  assert.equal(result.matchedSubmissions, 1);
 });
 
 test("returns only the earliest verified meeting after a uniquely identified submission", () => {

@@ -142,6 +142,10 @@ export const getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleUnattri
 
 export const getTallySummaryResponseReferralSourcesOneItemSubmissionsMin = 0;
 
+export const getTallySummaryResponseReferralSourceMatchesOneItemEligibleSubmissionsMin = 0;
+
+export const getTallySummaryResponseReferralSourceMatchesOneItemMatchedSubmissionsMin = 0;
+
 export const getTallySummaryResponseReferralSourceReviewOneTotalMin = 0;
 
 export const getTallySummaryResponseReferralSourceReviewOneRecordsItemIdMax = 100;
@@ -201,6 +205,11 @@ export const GetTallySummaryResponse = zod.object({
   "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Multiple sources', 'Needs review', 'Other', 'Not specified']),
   "submissions": zod.int().min(getTallySummaryResponseReferralSourcesOneItemSubmissionsMin)
 })),zod.null()]).describe('Rule-based broad categories derived from the exact Referral source Tally field; null when full Tally history is unavailable.'),
+  "referralSourceMatches": zod.union([zod.array(zod.object({
+  "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Multiple sources', 'Needs review', 'Other', 'Not specified']),
+  "eligibleSubmissions": zod.int().min(getTallySummaryResponseReferralSourceMatchesOneItemEligibleSubmissionsMin),
+  "matchedSubmissions": zod.int().min(getTallySummaryResponseReferralSourceMatchesOneItemMatchedSubmissionsMin)
+})),zod.null()]).describe('Eligible completed submissions and verified consultation matches by referral category; null when full Tally or calendar history is unavailable.'),
   "referralSourceReview": zod.union([zod.object({
   "total": zod.int().min(getTallySummaryResponseReferralSourceReviewOneTotalMin),
   "truncated": zod.boolean(),

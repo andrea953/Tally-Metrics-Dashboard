@@ -23,6 +23,8 @@ export * from './historicalPreferenceMetric';
 export * from './liveSourceError';
 export * from './plannerMetric';
 export * from './preferenceMetric';
+export * from './referralSourceMatchMetric';
+export * from './referralSourceMatchMetricCategory';
 export * from './referralSourceMetric';
 export * from './referralSourceMetricCategory';
 export * from './referralSourceReview';

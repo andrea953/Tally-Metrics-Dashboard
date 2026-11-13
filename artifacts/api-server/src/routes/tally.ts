@@ -104,6 +104,12 @@ async function getDataset(req: Request) {
   const sourceStatus = "live" as const;
 
   const { start, end } = reportingWindow(reportingRange, verifiedAt);
+  const tallyTotals = tallyHistory ? countTallyRecords(tallyHistory, start, end) : null;
+  const referralSourceBySubmissionId = new Map(
+    (tallyTotals?.records ?? [])
+      .filter(record => record.completed)
+      .map(record => [record.id, record.referralSource]),
+  );
   let calendarHistory: TallyCalendarHistory | undefined;
   const today = torontoDate(new Date().toISOString());
   const observationEnd = addDays(today > end ? today : end, 90);
@@ -119,11 +125,17 @@ async function getDataset(req: Request) {
   }
   const calendarTotals = calendarHistory ? countCalendarBookings(calendarHistory, start, end) : null;
   const matching = calendarHistory?.records
-    ? matchSubmissions(submissionsForMatching, calendarHistory.records, start, end) : null;
+    ? matchSubmissions(submissionsForMatching, calendarHistory.records, start, end, referralSourceBySubmissionId) : null;
   const intake = summarizeCompletedIntake(submissionsForMatching, start, end);
-  const tallyTotals = tallyHistory ? countTallyRecords(tallyHistory, start, end) : null;
   const referralSources = tallyTotals
     ? summarizeReferralSources(tallyTotals.records)
+    : null;
+  const referralSourceMatches = tallyTotals && matching?.matchedByReferralSource
+    ? (referralSources ?? []).map(({ category }) => ({
+        category,
+        eligibleSubmissions: matching.eligibleByReferralSource[category] ?? 0,
+        matchedSubmissions: matching.matchedByReferralSource?.[category] ?? 0,
+      }))
     : null;
   const referralSourceReview = tallyTotals
     ? summarizeReferralSourceReview(tallyTotals.records)
@@ -244,12 +256,13 @@ async function getDataset(req: Request) {
         missingIdentityEvents: matching.missingIdentityEvents,
         ambiguousIdentityEvents: matching.ambiguousIdentityEvents,
         observationEnd,
-        detail: `Observed email-match rate, not all-lead conversion: denominator is completed submissions in this window with one valid client email appearing once in verified ${tallyHistory ? "Tally" : "Slack"} history since Aug 1. Missing emails and repeated emails are excluded; partial submissions ${tallyTotals ? "are shown in intake totals but excluded from this completed-submission match rate" : "are unavailable, not zero"}. Numerator counts each eligible submission once when exactly one non-staff, non-organizer, non-declined client attendee has that email and the confirmed appointment starts on or after the submission. Later appointments through the observation end are included; this association does not establish when the booking was made. No verified match does not mean no booking. Ambiguous or missing attendees are not inferred.`,
+         detail: `Observed email-match rate, not all-lead conversion: denominator is completed submissions in this window with one valid client email appearing once in verified ${tallyHistory ? "Tally" : "Slack"} history since Aug 1. Missing emails and repeated emails are excluded; partial submissions ${tallyTotals ? "are shown in intake totals but excluded from this completed-submission match rate" : "are unavailable, not zero"}. Numerator counts each eligible submission once when exactly one non-staff, non-organizer, non-declined client attendee has that email and the confirmed appointment starts on or after the submission. Calendar appointments are observed through ${dateLabel(addDays(observationEnd, -1))}, ${addDays(observationEnd, -1).slice(0, 4)}, inclusive (exclusive end ${observationEnd}); an email association does not establish when the booking was made. No verified match does not mean no booking. Ambiguous or missing attendees are not inferred.`,
       } : null,
       coverage: `${tallyTotals ? "Completed and partial Tally submissions, deduplicated by submission ID, through the source check." : "Completed notifications only; total and partial-submission coverage unavailable."} ${calendarHistory ? "Only confirmed appointments with the approved consultation title are counted, by appointment start date. Confirmed discovery, planning-consultation, and other consultation-like titles are shown as excluded-title diagnostics, not bookings. Unattributed recognized bookings are reported separately." : "Calendar coverage is incomplete or unavailable; calendar counts and diagnostics are unavailable, not zero."} EA follow-up status requires separate records.`,
       themes: [],
       referralSources,
       referralSourceReview,
+      referralSourceMatches,
       preferenceBreakdown,
       historicalDigest: verifiedHistoricalDigest,
     },

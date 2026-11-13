@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CHART_COLORS } from "@/lib/constants";
 import { CsvExportButton } from "@/components/dashboard-controls";
-import { TallyTrend, PlannerMetric, ReferralSourceMetric } from "@workspace/api-client-react";
+import { TallyTrend, PlannerMetric, ReferralSourceMetric, ReferralSourceMatchMetric } from "@workspace/api-client-react";
 
 const REFERRAL_SOURCE_COLORS: Record<ReferralSourceMetric["category"], string> = {
   "AOP.ca": "#3B82F6",
@@ -142,6 +142,67 @@ export function ReferralSourceChart({
         <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
           Rule-based grouping counts each submission once. Mixed answers are separated, uncategorized answers appear in the review list, and blanks are “Not specified”.
         </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ReferralSourceMatchChart({
+  data,
+  loading,
+  isDark,
+  periodLabel,
+  matchingDetail,
+}: {
+  data: ReferralSourceMatchMetric[] | null;
+  loading: boolean;
+  isDark: boolean;
+  periodLabel?: string;
+  matchingDetail?: string | null;
+}) {
+  const gridColor = isDark ? "rgba(255,255,255,0.08)" : "#e5e5e5";
+  const tickColor = isDark ? "#98999C" : "#71717a";
+
+  return (
+    <Card className="flex min-h-[420px] min-w-0 flex-col">
+      <CardHeader className="flex-row items-center justify-between space-y-0 px-4 pb-2 pt-4">
+        <div className="min-w-0">
+          <CardTitle className="text-base">Verified meetings by referral source</CardTitle>
+          <p className="mt-1 truncate text-xs text-muted-foreground" title={periodLabel}>
+            {periodLabel ?? "Selected reporting window"}
+          </p>
+        </div>
+        <CsvExportButton data={data ?? []} filename="tally-referral-source-meetings.csv" isDark={isDark} loading={loading} />
+      </CardHeader>
+      <CardContent className="flex min-h-0 flex-1 flex-col pt-2">
+        {loading ? <Skeleton className="h-full w-full" /> : data === null ? (
+          <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border px-5 text-center text-sm text-muted-foreground">
+            Referral-source meeting matches are unavailable because complete Tally and calendar history could not be verified.
+          </div>
+        ) : data.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border px-5 text-center text-sm text-muted-foreground">
+            No Tally submissions in this reporting window.
+          </div>
+        ) : (
+          <>
+            <div className="min-h-[300px] flex-1">
+              <ResponsiveContainer width="100%" height="100%" debounce={0}>
+                <BarChart data={data} layout="vertical" margin={{ top: 8, right: 16, left: 4, bottom: 4 }} accessibilityLayer>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} />
+                  <YAxis type="category" dataKey="category" width={155} tick={{ fontSize: 11, fill: tickColor }} stroke={tickColor} />
+                  <Tooltip content={<CustomTooltip />} isAnimationActive={false} cursor={{ fill: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }} />
+                  <Legend content={<CustomLegend />} />
+                  <Bar dataKey="eligibleSubmissions" name="Eligible completed submissions" fill={CHART_COLORS.blue} isAnimationActive={false} radius={[0, 3, 3, 0]} />
+                  <Bar dataKey="matchedSubmissions" name="Verified meeting matches" fill={CHART_COLORS.green} isAnimationActive={false} radius={[0, 3, 3, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+              {matchingDetail ?? "Eligible counts include completed submissions with one valid client email appearing once in verified submission history. Partial, missing-email, and repeated-email submissions are excluded. No verified match is not proof that no meeting was booked."}
+            </p>
+          </>
+        )}
       </CardContent>
     </Card>
   );
