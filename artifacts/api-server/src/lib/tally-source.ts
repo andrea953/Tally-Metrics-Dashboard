@@ -1,5 +1,6 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
 import { normalizeClientEmail } from "./tally-matching";
+import { categorizeReferralSource, type ReferralSourceCategory } from "./tally-reporting";
 import { addDays, torontoDate, normalizePlanner, weekStart, type TallySlackHistory } from "./tally-slack";
 
 export const TALLY_FORM_ID = "b5kVve";
@@ -29,6 +30,7 @@ export type TallySourceHistory = TallySlackHistory & {
     completed: boolean;
     preference: string;
     assignment: string;
+    referralSource: ReferralSourceCategory;
     answers: Array<{ question: string; answer: string }>;
   }>;
   coverageStart: string;
@@ -162,7 +164,15 @@ export async function fetchTallySource(
       const answer = displayAnswer(response.answer);
       return answer ? [{ question: title.slice(0, 200), answer }] : [];
     });
-    records.push({ id: s.id, submittedAt: timestamp, completed: s.isCompleted, preference, assignment, answers });
+    records.push({
+      id: s.id,
+      submittedAt: timestamp,
+      completed: s.isCompleted,
+      preference,
+      assignment,
+      referralSource: categorizeReferralSource(fields["Referral source"]),
+      answers,
+    });
     if (timestamp > latestSubmissionAt) latestSubmissionAt = timestamp;
     if (!weeks.has(key)) weeks.set(key, { weekStart: key, completedSubmissions: 0, preferences: {}, assignments: {} });
     if (!s.isCompleted) continue;

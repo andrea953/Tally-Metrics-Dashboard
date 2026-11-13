@@ -5,6 +5,7 @@ import {
   reportingWindow,
   summarizeCompletedIntake,
   summarizeReferralSources,
+  type ReferralSourceCategory,
 } from "./tally-reporting";
 
 const checkedAt = "2026-10-19T16:00:00.000Z";
@@ -46,41 +47,36 @@ test("counts individual records at Toronto boundaries, not overlapping whole wee
 });
 
 test("categorizes referral-source phrases without returning raw answers", () => {
-  assert.equal(categorizeReferralSource("Friend recommended you"), "Personal referral");
-  assert.equal(categorizeReferralSource("CPA referral"), "Professional referral");
-  assert.equal(categorizeReferralSource("Google search"), "Online search");
-  assert.equal(categorizeReferralSource("Instagram"), "Social media");
-  assert.equal(categorizeReferralSource("https://example.com"), "Website / online content");
-  assert.equal(categorizeReferralSource("podcast"), "Podcast / media");
-  assert.equal(categorizeReferralSource("webinar"), "Event / webinar");
-  assert.equal(categorizeReferralSource("Google and Facebook"), "Multiple sources");
+  assert.equal(categorizeReferralSource("https://aop.ca/"), "AOP.ca");
+  assert.equal(categorizeReferralSource("Reddit post"), "Reddit");
+  assert.equal(categorizeReferralSource("Facebook group"), "Facebook (forum)");
+  assert.equal(categorizeReferralSource("Friend recommended you"), "Referral");
+  assert.equal(categorizeReferralSource("Google search"), "Google search/internet search");
+  assert.equal(categorizeReferralSource("ChatGPT"), "AI");
+  assert.equal(categorizeReferralSource("podcast article"), "Media");
+  assert.equal(categorizeReferralSource("FPAC"), "FPAC");
+  assert.equal(categorizeReferralSource("https://another-website.example"), "Other website redirect");
   assert.equal(categorizeReferralSource("A person not in the category rules"), "Other");
+  assert.equal(categorizeReferralSource("Google and Facebook"), "Other");
   assert.equal(categorizeReferralSource("  "), "Not specified");
 });
 
 test("counts one selected source category per unique submission", () => {
-  const record = (id: string, answer: string) => ({
-    id,
-    answers: [{ question: "Referral source", answer }],
-  });
+  const record = (id: string, referralSource: ReferralSourceCategory) => ({ id, referralSource });
   const result = summarizeReferralSources([
-    record("one", "Friend referral"),
-    record("one", "Google"),
-    record("two", "Google"),
-    record("three", ""),
-    {
-      id: "four",
-      answers: [
-        { question: "Referral source", answer: "an unclassified venue" },
-        { question: "Email", answer: "private@example.invalid" },
-      ],
-    },
+    record("one", "Referral"),
+    record("one", "Google search/internet search"),
+    record("two", "Google search/internet search"),
+    record("three", "Not specified"),
+    record("four", "Other"),
   ]);
   assert.deepEqual(result, [
-    { category: "Personal referral", submissions: 1 },
-    { category: "Online search", submissions: 1 },
+    { category: "Referral", submissions: 1 },
+    { category: "Google search/internet search", submissions: 1 },
     { category: "Other", submissions: 1 },
     { category: "Not specified", submissions: 1 },
   ]);
-  assert(!JSON.stringify(result).includes("private@example.invalid"));
+  assert.deepEqual(result.map(({ category }) => category), [
+    "Referral", "Google search/internet search", "Other", "Not specified",
+  ]);
 });

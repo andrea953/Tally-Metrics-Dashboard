@@ -5,16 +5,15 @@ import type { TallySubmission } from "./tally-matching";
 export type ReportingRange = "week" | "4weeks" | "12weeks" | "all";
 
 export const REFERRAL_SOURCE_CATEGORIES = [
-  "Personal referral",
-  "Professional referral",
-  "Existing client",
-  "Online search",
-  "Social media",
-  "Website / online content",
-  "Podcast / media",
-  "Event / webinar",
-  "Multiple sources",
-  "Referral (unspecified)",
+  "AOP.ca",
+  "Reddit",
+  "Facebook (forum)",
+  "Referral",
+  "Google search/internet search",
+  "AI",
+  "Media",
+  "FPAC",
+  "Other website redirect",
   "Other",
   "Not specified",
 ] as const;
@@ -25,17 +24,17 @@ export type ReferralSourceMetric = {
   submissions: number;
 };
 
-const REFERRAL_SOURCE_RULES: Array<[Exclude<ReferralSourceCategory,
-  "Multiple sources" | "Referral (unspecified)" | "Other" | "Not specified">, RegExp]> = [
-  ["Existing client", /\b(?:existing|current|former|previous|returning|already)\s+client\b/],
-  ["Professional referral", /\b(?:financial advisor|financial adviser|financial planner|accountant|cpa|lawyer|attorney|mortgage broker|insurance broker|tax preparer|bookkeeper|estate planner)\b/],
-  ["Personal referral", /\b(?:friend|family|word of mouth|word-of-mouth|colleague|coworker|co-worker|client referral|referred by (?:my )?(?:friend|family|colleague|client))\b/],
-  ["Online search", /\b(?:google|bing|search engine|online search|web search)\b/],
-  ["Social media", /\b(?:social media|instagram|facebook|linkedin|tik ?tok|twitter|youtube)\b/],
-  ["Website / online content", /\b(?:website|web site|blog|article|online directory|internet|url|https?)\b|\[link omitted\]/],
-  ["Podcast / media", /\b(?:podcast|radio|press|news|magazine|media)\b/],
-  ["Event / webinar", /\b(?:event|webinar|conference|seminar|workshop)\b/],
+const REFERRAL_SOURCE_RULES: Array<[Exclude<ReferralSourceCategory, "Other" | "Not specified">, RegExp]> = [
+  ["AOP.ca", /\baop(?:\.ca)?\b/],
+  ["Reddit", /\breddit\b/],
+  ["Facebook (forum)", /\bfacebook\b/],
+  ["Google search/internet search", /\b(?:google|bing|internet|search engine|internet search|web search|search online|searched online)\b/],
+  ["AI", /\b(?:ai|artificial intelligence|chatgpt|openai|claude|gemini|perplexity|copilot|grok|deepseek|mistral)\b/],
+  ["Media", /\b(?:media|podcast|article|blog|magazine|newspaper|news|radio|press|publication|interview|television|tv|video|youtube|webinar)\b/],
+  ["FPAC", /\bfpac\b/],
+  ["Referral", /\b(?:referral|referred|friend|family|colleague|coworker|word of mouth|word-of-mouth|advisor|adviser|accountant|lawyer|attorney|client)\b/],
 ];
+const OTHER_WEBSITE_REDIRECT_RULE = /\b(?:website|web site|webpage|web page|other site|online directory|link|redirect(?:ed|ion)?)\b|\[link omitted\]|https?:\/\//;
 
 /** Categorize free-text answers without retaining or returning the source text. */
 export function categorizeReferralSource(value: unknown): ReferralSourceCategory {
@@ -49,30 +48,25 @@ export function categorizeReferralSource(value: unknown): ReferralSourceCategory
     .replace(/\s+/g, " ");
   if (!normalized) return "Not specified";
 
-  const matched = [...new Set(
-    REFERRAL_SOURCE_RULES
-      .filter(([, pattern]) => pattern.test(normalized))
-      .map(([category]) => category),
-  )];
-  if (matched.length > 1) return "Multiple sources";
+  const matched = REFERRAL_SOURCE_RULES
+    .filter(([, pattern]) => pattern.test(normalized))
+    .map(([category]) => category);
+  if (matched.length > 1) return "Other";
   if (matched.length === 1) return matched[0];
-  if (/\b(?:referral|referred)\b/.test(normalized)) return "Referral (unspecified)";
+  if (OTHER_WEBSITE_REDIRECT_RULE.test(normalized)) return "Other website redirect";
   return "Other";
 }
 
 /** Aggregate distinct Tally submissions for the exact free-text form field. */
 export function summarizeReferralSources(
-  records: Array<{ id: string; answers: Array<{ question: string; answer: string }> }>,
+  records: Array<{ id: string; referralSource: ReferralSourceCategory }>,
 ): ReferralSourceMetric[] {
   const seen = new Set<string>();
   const counts = new Map<ReferralSourceCategory, number>();
   for (const record of records) {
     if (seen.has(record.id)) continue;
     seen.add(record.id);
-    const response = record.answers.find(
-      answer => answer.question.trim().toLowerCase() === "referral source",
-    );
-    const category = categorizeReferralSource(response?.answer);
+    const category = record.referralSource;
     counts.set(category, (counts.get(category) ?? 0) + 1);
   }
   return [...counts.entries()]

@@ -507,16 +507,15 @@ components:
         category:
           type: string
           enum:
-            - Personal referral
-            - Professional referral
-            - Existing client
-            - Online search
-            - Social media
-            - Website / online content
-            - Podcast / media
-            - Event / webinar
-            - Multiple sources
-            - Referral (unspecified)
+            - AOP.ca
+            - Reddit
+            - Facebook (forum)
+            - Referral
+            - Google search/internet search
+            - AI
+            - Media
+            - FPAC
+            - Other website redirect
             - Other
             - Not specified
         submissions:

@@ -192,7 +192,7 @@ export const GetTallySummaryResponse = zod.object({
 }),zod.null()]),
   "themes": zod.array(zod.string()),
   "referralSources": zod.union([zod.array(zod.object({
-  "category": zod.enum(['Personal referral', 'Professional referral', 'Existing client', 'Online search', 'Social media', 'Website / online content', 'Podcast / media', 'Event / webinar', 'Multiple sources', 'Referral (unspecified)', 'Other', 'Not specified']),
+  "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Other', 'Not specified']),
   "submissions": zod.int().min(getTallySummaryResponseReferralSourcesOneItemSubmissionsMin)
 })),zod.null()]).describe('Rule-based broad categories derived from the exact Referral source Tally field; null when full Tally history is unavailable.'),
   "preferenceBreakdown": zod.array(zod.object({

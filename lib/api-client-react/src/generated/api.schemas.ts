@@ -145,16 +145,15 @@ export type ReferralSourceMetricCategory = typeof ReferralSourceMetricCategory[k
 
 
 export const ReferralSourceMetricCategory = {
-  Personal_referral: 'Personal referral',
-  Professional_referral: 'Professional referral',
-  Existing_client: 'Existing client',
-  Online_search: 'Online search',
-  Social_media: 'Social media',
-  'Website_/_online_content': 'Website / online content',
-  'Podcast_/_media': 'Podcast / media',
-  'Event_/_webinar': 'Event / webinar',
-  Multiple_sources: 'Multiple sources',
-  'Referral_(unspecified)': 'Referral (unspecified)',
+  AOPca: 'AOP.ca',
+  Reddit: 'Reddit',
+  'Facebook_(forum)': 'Facebook (forum)',
+  Referral: 'Referral',
+  'Google_search/internet_search': 'Google search/internet search',
+  AI: 'AI',
+  Media: 'Media',
+  FPAC: 'FPAC',
+  Other_website_redirect: 'Other website redirect',
   Other: 'Other',
   Not_specified: 'Not specified',
 } as const;

@@ -11,6 +11,7 @@ const complete = {
     { questionId: "planner", answer: ["Andrea Thompson "] },
     { questionId: "calculated", answer: { Target_Planner: "Vikki Brown" } },
     { questionId: "reference", answer: "A submitted link: https://example.com/private-document" },
+    { questionId: "referral", answer: "https://aop.ca/" },
   ],
 };
 const partial = {
@@ -20,6 +21,7 @@ const partial = {
 const questions = [
   { id: "email", title: "Email" }, { id: "planner", title: "Planner" },
   { id: "calculated", title: null }, { id: "reference", title: "Reference" },
+  { id: "referral", title: "Referral source" },
 ];
 const page = {
   page: 1, hasMore: false, questions, submissions: [complete, partial],
@@ -69,12 +71,15 @@ test("fetches every page and joins answers without leaking partials into complet
   assert(requested.every(path => path.includes("filter=all") && path.includes("endDate=")));
   assert.equal(history.submissions.length, 1);
   assert.equal(history.submissions[0].id, "complete");
+  assert.equal(history.records[0].referralSource, "AOP.ca");
+  assert.equal(history.records[0].answers.find(answer => answer.question === "Referral source")?.answer, "[link omitted]");
   assert.equal(history.submissions[0].preference, "Andrea");
   assert.equal(history.weeks[0].assignments.Vikki, 1);
   assert.deepEqual(history.records.find((record) => record.id === "complete")?.answers, [
     { question: "Email", answer: "client@example.com" },
     { question: "Planner", answer: "Andrea Thompson" },
     { question: "Reference", answer: "A submitted link: [link omitted]" },
+    { question: "Referral source", answer: "[link omitted]" },
   ]);
   assert.equal(history.records.find((record) => record.id === "partial")?.answers.length, 0);
   assert.deepEqual(countTallyRecords(history, "2026-10-05", "2026-10-09")?.total, 2);

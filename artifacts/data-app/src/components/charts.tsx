@@ -1,9 +1,23 @@
-import { BarChart, ComposedChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { BarChart, ComposedChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CHART_COLORS } from "@/lib/constants";
 import { CsvExportButton } from "@/components/dashboard-controls";
 import { TallyTrend, PlannerMetric, ReferralSourceMetric } from "@workspace/api-client-react";
+
+const REFERRAL_SOURCE_COLORS: Record<ReferralSourceMetric["category"], string> = {
+  "AOP.ca": "#3B82F6",
+  Reddit: "#F97316",
+  "Facebook (forum)": "#0EA5E9",
+  Referral: "#8B5CF6",
+  "Google search/internet search": "#FACC15",
+  AI: "#2DD4BF",
+  Media: "#DB2777",
+  FPAC: "#D946EF",
+  "Other website redirect": "#22D3EE",
+  Other: "#FB7185",
+  "Not specified": "#C084FC",
+};
 
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload || payload.length === 0) return null;
@@ -114,13 +128,17 @@ export function ReferralSourceChart({
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} />
                 <YAxis type="category" dataKey="category" width={155} tick={{ fontSize: 11, fill: tickColor }} stroke={tickColor} />
                 <Tooltip content={<CustomTooltip />} isAnimationActive={false} cursor={{ fill: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }} />
-                <Bar dataKey="submissions" name="Tally submissions" fill={CHART_COLORS.blue} isAnimationActive={false} radius={[0, 3, 3, 0]} />
+                <Bar dataKey="submissions" name="Tally submissions" isAnimationActive={false} radius={[0, 3, 3, 0]}>
+                  {data.map((item) => (
+                    <Cell key={item.category} fill={REFERRAL_SOURCE_COLORS[item.category]} />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
         )}
         <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
-          Rule-based grouping of free-text answers. Each submission is counted once; unclear answers are “Other” and blanks are “Not specified”.
+          Rule-based grouping of free-text answers. Each submission is counted once; unclear or mixed-source answers are “Other” and blanks are “Not specified”.
         </p>
       </CardContent>
     </Card>
