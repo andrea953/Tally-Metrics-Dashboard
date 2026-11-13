@@ -12,13 +12,16 @@ export const PLANNER_CALENDARS = [
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_EVENTS_PER_CALENDAR = 500;
 const MAX_PAGES_PER_CALENDAR = 4;
-const CONSULTATION_SEARCH_TERMS = ["consult", "consultation", "discovery"] as const;
+const CONSULTATION_SEARCH_TERMS = ["consult", "consultation", "discovery", "introductory discussion"] as const;
 
 export type CalendarEvent = {
   id?: string;
   iCalUID?: string;
   status?: string;
   summary?: string;
+  /** Private scheduler evidence; never returned by API routes or persisted. */
+  description?: string;
+  end?: { dateTime?: string; date?: string };
   start?: { dateTime?: string; date?: string };
   organizer?: { email?: string };
   recurringEventId?: string;
@@ -99,6 +102,23 @@ function isApprovedConsultationTitle(summary?: string): boolean {
   return /^Complimentary\s+Consultation\s+with\s+\S/i.test((summary ?? "").trim());
 }
 
+/** Recognize the alternate scheduler template only with explicit intake evidence. */
+function isApprovedConsultation(event: CalendarEvent): boolean {
+  if (isApprovedConsultationTitle(event.summary)) return true;
+  const title = (event.summary ?? "").trim();
+  const template = title.match(/^.{1,200}\s+with\s+(Andrea|Jennifer|Vikki|Shay)\s+[^\r\n]{1,100}\s+at\s+Modern\s+Cents$/i);
+  if (!template || /\b(?:discovery|planning|review|follow[- ]?up)\b/i.test(title)) return false;
+  const planner = PLANNER_CALENDARS.find(c => c.planner.toLowerCase() === template[1].toLowerCase());
+  if (event.organizer?.email?.trim().toLowerCase() !== planner?.id) return false;
+  // Treat provider text as untrusted: inspect plain strings only; never execute
+  // HTML, follow embedded URLs, log descriptions, or expose them in API payloads.
+  const description = typeof event.description === "string"
+    ? event.description.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ") : "";
+  const duration = Date.parse(event.end?.dateTime ?? "") - Date.parse(event.start?.dateTime ?? "");
+  return /\b30[\s-]+minute\s+introductory\s+discussion\b/i.test(description) &&
+    duration === 30 * 60_000;
+}
+
 function consultationLikeTitleReason(summary?: string): ConsultationLikeTitleReason | null {
   const title = (summary ?? "").trim();
   if (isApprovedConsultationTitle(title)) return null;
@@ -130,7 +150,7 @@ export function canonicalConsultations(records: SourcedCalendarEvent[]): Array<{
   const unique = new Map<string, SourcedCalendarEvent[]>();
   for (const record of records) {
     const event = record.event;
-    if (!isApprovedConsultationTitle(event.summary)) continue;
+    if (!isApprovedConsultation(event)) continue;
     if (!event.id) throw new Error("A consultation event has no identity");
     const identity = event.iCalUID
       ? `uid:${event.iCalUID}|${instanceIdentity(event)}`
@@ -157,7 +177,7 @@ export function canonicalConsultations(records: SourcedCalendarEvent[]): Array<{
       .sort((a, b) => (b.event.updated ?? "").localeCompare(a.event.updated ?? "") ||
         Number(b.event.status === "cancelled") - Number(a.event.status === "cancelled"))[0];
     if (authoritative.event.status !== "confirmed" ||
-        !/^Complimentary\s+Consultation\s+with\s+\S/i.test((authoritative.event.summary ?? "").trim())) continue;
+        !isApprovedConsultation(authoritative.event)) continue;
     const owner = authoritative.event.organizer?.email?.trim().toLowerCase();
     // Guest copies alone cannot establish an owner's current cancellation state.
     const knownOwner = PLANNER_CALENDARS.some(c => c.id === owner);
@@ -175,7 +195,7 @@ function canonicalConsultationLikeEvents(records: SourcedCalendarEvent[]): Array
   const unique = new Map<string, SourcedCalendarEvent[]>();
   for (const record of records) {
     const event = record.event;
-    if (!isApprovedConsultationTitle(event.summary) &&
+    if (!isApprovedConsultation(event) &&
         consultationLikeTitleReason(event.summary) === null) continue;
     if (!event.id) throw new Error("A consultation-like event has no identity");
     const identity = event.iCalUID
@@ -204,7 +224,7 @@ function canonicalConsultationLikeEvents(records: SourcedCalendarEvent[]): Array
         Number(b.event.status === "cancelled") - Number(a.event.status === "cancelled"))[0];
     const event = authoritative.event;
     if (event.status !== "confirmed" ||
-        (!isApprovedConsultationTitle(event.summary) &&
+        (!isApprovedConsultation(event) &&
           consultationLikeTitleReason(event.summary) === null)) continue;
     result.push({ event, planner });
   }
@@ -324,7 +344,7 @@ export async function fetchCalendarHistory(
           orderBy: "startTime",
           showDeleted: "true",
           maxResults: String(Math.min(250, MAX_EVENTS_PER_CALENDAR - inspected)),
-          fields: "nextPageToken,items(id,iCalUID,status,summary,start,organizer,recurringEventId,originalStartTime,updated,attendees(email,organizer,resource,responseStatus),attendeesOmitted)",
+          fields: "nextPageToken,items(id,iCalUID,status,summary,description,start,end,organizer,recurringEventId,originalStartTime,updated,attendees(email,organizer,resource,responseStatus),attendeesOmitted)",
         });
         if (pageToken) query.set("pageToken", pageToken);
         const response = await request(`/calendar/v3/calendars/${encodeURIComponent(calendar.id)}/events?${query}`);
@@ -348,7 +368,7 @@ export async function fetchCalendarHistory(
   const allRecords = records.flat();
   const approvedRecords = new Map<string, SourcedCalendarEvent>();
   for (const record of allRecords) {
-    if (!isApprovedConsultationTitle(record.event.summary)) continue;
+    if (!isApprovedConsultation(record.event)) continue;
     const key = `${record.calendarId}|${record.event.id}`;
     const previous = approvedRecords.get(key);
     if (!previous || (record.event.updated ?? "") > (previous.event.updated ?? "")) {

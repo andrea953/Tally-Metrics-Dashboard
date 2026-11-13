@@ -207,14 +207,14 @@ test("follows pagination even after an empty page and scopes every request", asy
     assert.equal(url.searchParams.get("timeMin"), "2026-08-01T04:00:00.000Z");
     assert.equal(url.searchParams.get("timeMax"), "2026-10-12T04:00:00.000Z");
     assert.equal(url.searchParams.get("showDeleted"), "true");
-    assert(["consult", "consultation", "discovery"].includes(url.searchParams.get("q") ?? ""));
+    assert(["consult", "consultation", "discovery", "introductory discussion"].includes(url.searchParams.get("q") ?? ""));
     assert(url.searchParams.get("fields")?.includes("attendees("));
     if (path.includes("andrea%40") && !url.searchParams.has("pageToken")) {
       return Response.json({ items: [], nextPageToken: "next-page" });
     }
     return Response.json(path.includes("andrea%40") ? { items: [record("Andrea").event] } : {});
   });
-  assert.equal(paths.length, 15);
+  assert.equal(paths.length, 20);
   assert.equal(history.days[0].bookings, 1);
 });
 
@@ -256,4 +256,49 @@ test("searches consultation title cues but retains matching records only for app
 test("fails explicitly for malformed consultation records", () => {
   assert.throws(() => summarizeCalendarEvents([record("Andrea", { start: {} })], "2026-08-01", "2026-10-12"), /start date/);
   assert.throws(() => summarizeCalendarEvents([record("Andrea", { id: undefined })], "2026-08-01", "2026-10-12"), /identity/);
+});
+
+test("recognizes branded scheduler introductions only with matching owner and 30-minute intake evidence", () => {
+  const intro = record("Vikki", {
+    summary: "Example Prospect with Vikki Brown at Modern Cents",
+    description: "<p>Use this link to book your 30 minute introductory discussion.</p>",
+    start: { dateTime: "2026-11-03T10:00:00+11:00" },
+    end: { dateTime: "2026-11-03T10:30:00+11:00" },
+  });
+  const days = summarizeCalendarEvents([intro, intro], "2026-08-01", "2026-11-14");
+  assert.equal(days[0].bookings, 1);
+  assert.equal(days[0].day, "2026-11-02");
+  assert.deepEqual(days[0].byPlanner, { Vikki: 1 });
+  for (const changes of [
+    { description: undefined },
+    { description: "A planning meeting" },
+    { end: { dateTime: "2026-11-03T11:00:00+11:00" } },
+    { organizer: { email: "andrea@moderncents.ca" } },
+    { summary: "Example Prospect with Vikki Brown at Another Company" },
+    { summary: "Discovery with Vikki Brown at Modern Cents" },
+    { summary: "Planning consultation with Vikki Brown at Modern Cents" },
+    { summary: "Annual review with Vikki Brown at Modern Cents" },
+    { status: "cancelled" },
+    { status: "tentative" },
+  ]) {
+    const rejected = summarizeCalendarEvents([{ ...intro, event: { ...intro.event, ...changes } }], "2026-08-01", "2026-11-14");
+    assert.equal(rejected.reduce((sum, day) => sum + day.bookings, 0), 0);
+  }
+});
+
+test("fetches alternate scheduler introductions using the bounded description cue", async () => {
+  const history = await fetchCalendarHistory("2026-11-14", async path => {
+    const url = new URL(path, "https://www.googleapis.com");
+    assert(url.searchParams.get("fields")?.includes("description"));
+    return Response.json({
+      items: path.includes("vikki%40") && url.searchParams.get("q") === "introductory discussion"
+        ? [record("Vikki", {
+            summary: "Example Prospect with Vikki Brown at Modern Cents",
+            description: "Use this link to book your 30 minute introductory discussion.",
+            end: { dateTime: "2026-10-05T10:30:00-04:00" },
+          }).event] : [],
+    });
+  });
+  assert.equal(history.records?.length, 1);
+  assert.equal(history.days[0].byPlanner.Vikki, 1);
 });

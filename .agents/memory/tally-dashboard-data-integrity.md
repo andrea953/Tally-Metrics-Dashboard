@@ -29,11 +29,11 @@ Planner bookings and EA follow-ups are tracked in Superadvisor.
 
 **How to apply:** Use verified Superadvisor records for EA follow-up status and lead-level booking outcomes. Slack intake notifications cannot establish either on their own. Calendar appointment totals are a separate authorized source, as described below.
 
-Use all four planner Google calendars for confirmed events named “Complimentary Consultation with ______”. Exclude unrelated meetings and cancelled events, and count shared calendar copies only once.
+Use all four planner Google calendars for confirmed events named “Complimentary Consultation with ______”, plus the verified branded introductory scheduler format. Exclude unrelated meetings and cancelled events, and count shared calendar copies only once.
 
-**Why:** The user explicitly chose all four planner calendars and supplied this consultation naming pattern.
+**Why:** The user explicitly chose all four planner calendars and supplied this consultation naming pattern. A user-confirmed missed consultation established that the scheduler also creates “[client] with [planner full name] at Modern Cents” events; relying on the original prefix alone undercounts genuine intake bookings.
 
-**How to apply:** Calendar booking totals use appointment start dates in the Toronto reporting timezone. Keep selected planner preference and target assignment distinct from the appointment's planner. A weekly calendar count is not a conversion numerator for that week's submissions: appointments may originate from older leads. Leave conversion and booked-by-preference unavailable until a verified submission-to-event match exists. Calendars do not establish EA task status.
+**How to apply:** Accept the alternate branded format only when the named planner matches the organizer, the description explicitly identifies a 30-minute introductory discussion, and the duration is 30 minutes. Do not infer consultation type from a matching attendee alone. Calendar booking totals use appointment start dates in the Toronto reporting timezone. Keep selected planner preference and target assignment distinct from the appointment's planner. A weekly calendar count is not a conversion numerator for that week's submissions: appointments may originate from older leads. Leave conversion and booked-by-preference unavailable until a verified submission-to-event match exists. Calendars do not establish EA task status.
 
 Use an observed email-match rate for verified completed-submission coverage, not an all-lead conversion claim. An email association with a later appointment does not prove when or why it was booked. Repeated submission emails and multi-client appointments require stronger source linkage; never assign them to a submission by guessing.
 

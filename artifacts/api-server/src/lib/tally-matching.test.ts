@@ -61,6 +61,31 @@ test("matches later-week appointments once, by selected preference, not calendar
   }
 });
 
+test("matches branded scheduler introductions in both submission status and referral metrics", () => {
+  const submission = { ...lead, submittedAt: "2026-10-21T00:33:35Z" };
+  const event = appointment({
+    summary: "Example Prospect with Vikki Brown at Modern Cents",
+    description: "<p>Use this link to book your 30 minute introductory discussion.</p>",
+    start: { dateTime: "2026-11-03T10:00:00+11:00" },
+    end: { dateTime: "2026-11-03T10:30:00+11:00" },
+    organizer: { email: "vikki@moderncents.ca" },
+    attendees: [
+      { email: "vikki@moderncents.ca", organizer: true },
+      { email: lead.email!, responseStatus: "needsAction" },
+    ],
+  });
+  event.planner = "Vikki";
+  event.calendarId = "vikki@moderncents.ca";
+  const status = matchSubmissionBookings([submission], [event]).get(submission.id);
+  assert.equal(status?.bookingStatus, "verified_booked");
+  assert.equal(status?.meetingPlanner, "Vikki");
+  assert.equal(status?.meetingAt, "2026-11-02T23:00:00.000Z");
+  const totals = matchSubmissions([submission], [event], "2026-10-01", "2026-11-01",
+    new Map([[submission.id, "Referral"]]));
+  assert.equal(totals.matchedSubmissions, 1);
+  assert.deepEqual(totals.matchedByReferralSource, { Referral: 1 });
+});
+
 test("excludes repeated client emails across history and missing emails from the denominator", () => {
   const prior = { ...lead, id: "prior", submittedAt: "2026-10-01T12:00:00Z", weekStart: "2026-09-28" };
   const missing = { ...lead, id: "missing", email: null };
