@@ -25,7 +25,13 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BookingReminder,
+  BookingReminderApproval,
+  BookingReminderEdit,
+  BookingReminderPage,
+  BookingReminderReview,
   FollowUp,
+  GetBookingRemindersParams,
   GetTallyPlannersParams,
   GetTallySubmissionsParams,
   GetTallySummaryParams,
@@ -35,6 +41,7 @@ import type {
   LiveSourceError,
   PlannerMetric,
   ReferralCategoryUpdate,
+  ReminderPreparation,
   TallySubmissionDetails,
   TallySubmissionsPage,
   TallySummary,
@@ -894,6 +901,588 @@ export const useUpdateReferralCategory = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getUpdateReferralCategoryMutationOptions(options), queryClient);
+    }
+
+export const getGetBookingRemindersUrl = (params?: GetBookingRemindersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tally/reminders?${stringifiedParams}` : `/api/tally/reminders`
+}
+
+export const getBookingReminders = async (params?: GetBookingRemindersParams, options?: Parameters<typeof customFetch>[1]): Promise<BookingReminderPage> => {
+
+  return customFetch<BookingReminderPage>(getGetBookingRemindersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBookingRemindersQueryKey = (params?: GetBookingRemindersParams,) => {
+    return [
+    `/api/tally/reminders`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetBookingRemindersQueryOptions = <TData = Awaited<ReturnType<typeof getBookingReminders>>, TError = ErrorType<unknown>>(params?: GetBookingRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingReminders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBookingRemindersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookingReminders>>> = ({ signal }) => getBookingReminders(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBookingReminders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBookingRemindersQueryResult = NonNullable<Awaited<ReturnType<typeof getBookingReminders>>>
+export type GetBookingRemindersQueryError = ErrorType<unknown>
+
+
+export function useGetBookingReminders<TData = Awaited<ReturnType<typeof getBookingReminders>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetBookingRemindersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingReminders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBookingReminders>>,
+          TError,
+          Awaited<ReturnType<typeof getBookingReminders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBookingReminders<TData = Awaited<ReturnType<typeof getBookingReminders>>, TError = ErrorType<unknown>>(
+ params?: GetBookingRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingReminders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBookingReminders>>,
+          TError,
+          Awaited<ReturnType<typeof getBookingReminders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBookingReminders<TData = Awaited<ReturnType<typeof getBookingReminders>>, TError = ErrorType<unknown>>(
+ params?: GetBookingRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingReminders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetBookingReminders<TData = Awaited<ReturnType<typeof getBookingReminders>>, TError = ErrorType<unknown>>(
+ params?: GetBookingRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingReminders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetBookingRemindersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPrepareBookingRemindersUrl = () => {
+
+
+
+
+  return `/api/tally/reminders/prepare`
+}
+
+export const prepareBookingReminders = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReminderPreparation> => {
+
+  return customFetch<ReminderPreparation>(getPrepareBookingRemindersUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPrepareBookingRemindersMutationKey = () => ['prepareBookingReminders'] as const;
+
+export const getPrepareBookingRemindersMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof prepareBookingReminders>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof prepareBookingReminders>>, TError,void, TContext> => {
+
+const mutationKey = getPrepareBookingRemindersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof prepareBookingReminders>>, void> = () => {
+
+
+          return  prepareBookingReminders(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PrepareBookingRemindersMutationResult = NonNullable<Awaited<ReturnType<typeof prepareBookingReminders>>>
+
+    export type PrepareBookingRemindersMutationError = ErrorType<unknown>
+
+
+    export const usePrepareBookingReminders = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof prepareBookingReminders>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof prepareBookingReminders>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getPrepareBookingRemindersMutationOptions(options), queryClient);
+    }
+
+export const getGetBookingReminderUrl = (id: string,) => {
+
+
+
+
+  return `/api/tally/reminders/${id}`
+}
+
+export const getBookingReminder = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<BookingReminder> => {
+
+  return customFetch<BookingReminder>(getGetBookingReminderUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBookingReminderQueryKey = (id: string,) => {
+    return [
+    `/api/tally/reminders/${id}`
+    ] as const;
+    }
+
+
+export const getGetBookingReminderQueryOptions = <TData = Awaited<ReturnType<typeof getBookingReminder>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingReminder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBookingReminderQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBookingReminder>>> = ({ signal }) => getBookingReminder(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBookingReminder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBookingReminderQueryResult = NonNullable<Awaited<ReturnType<typeof getBookingReminder>>>
+export type GetBookingReminderQueryError = ErrorType<unknown>
+
+
+export function useGetBookingReminder<TData = Awaited<ReturnType<typeof getBookingReminder>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingReminder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBookingReminder>>,
+          TError,
+          Awaited<ReturnType<typeof getBookingReminder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBookingReminder<TData = Awaited<ReturnType<typeof getBookingReminder>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingReminder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBookingReminder>>,
+          TError,
+          Awaited<ReturnType<typeof getBookingReminder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBookingReminder<TData = Awaited<ReturnType<typeof getBookingReminder>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingReminder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetBookingReminder<TData = Awaited<ReturnType<typeof getBookingReminder>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBookingReminder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetBookingReminderQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateBookingReminderUrl = (id: string,) => {
+
+
+
+
+  return `/api/tally/reminders/${id}`
+}
+
+export const updateBookingReminder = async (id: string,
+    bookingReminderEdit: BookingReminderEdit, options?: Parameters<typeof customFetch>[1]): Promise<BookingReminder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BookingReminder>(getUpdateBookingReminderUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bookingReminderEdit)
+  }
+);}
+
+
+
+
+
+export const getUpdateBookingReminderMutationKey = () => ['updateBookingReminder'] as const;
+
+export const getUpdateBookingReminderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBookingReminder>>, TError,UpdateBookingReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateBookingReminder>>, TError,UpdateBookingReminderMutationVariables, TContext> => {
+
+const mutationKey = getUpdateBookingReminderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateBookingReminder>>, UpdateBookingReminderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateBookingReminder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateBookingReminderMutationResult = NonNullable<Awaited<ReturnType<typeof updateBookingReminder>>>
+    export type UpdateBookingReminderMutationBody = BodyType<BookingReminderEdit>
+    export type UpdateBookingReminderMutationError = ErrorType<unknown>
+    export type UpdateBookingReminderMutationVariables = {id: string;data: BodyType<BookingReminderEdit>}
+
+    export const useUpdateBookingReminder = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBookingReminder>>, TError,UpdateBookingReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateBookingReminder>>,
+        TError,
+        UpdateBookingReminderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateBookingReminderMutationOptions(options), queryClient);
+    }
+
+export const getReviewBookingReminderUrl = (id: string,) => {
+
+
+
+
+  return `/api/tally/reminders/${id}/review`
+}
+
+export const reviewBookingReminder = async (id: string,
+    bookingReminderReview: BookingReminderReview, options?: Parameters<typeof customFetch>[1]): Promise<BookingReminder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BookingReminder>(getReviewBookingReminderUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bookingReminderReview)
+  }
+);}
+
+
+
+
+
+export const getReviewBookingReminderMutationKey = () => ['reviewBookingReminder'] as const;
+
+export const getReviewBookingReminderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewBookingReminder>>, TError,ReviewBookingReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewBookingReminder>>, TError,ReviewBookingReminderMutationVariables, TContext> => {
+
+const mutationKey = getReviewBookingReminderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewBookingReminder>>, ReviewBookingReminderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewBookingReminder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewBookingReminderMutationResult = NonNullable<Awaited<ReturnType<typeof reviewBookingReminder>>>
+    export type ReviewBookingReminderMutationBody = BodyType<BookingReminderReview>
+    export type ReviewBookingReminderMutationError = ErrorType<unknown>
+    export type ReviewBookingReminderMutationVariables = {id: string;data: BodyType<BookingReminderReview>}
+
+    export const useReviewBookingReminder = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewBookingReminder>>, TError,ReviewBookingReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewBookingReminder>>,
+        TError,
+        ReviewBookingReminderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewBookingReminderMutationOptions(options), queryClient);
+    }
+
+export const getSendBookingReminderUrl = (id: string,) => {
+
+
+
+
+  return `/api/tally/reminders/${id}/send`
+}
+
+export const sendBookingReminder = async (id: string,
+    bookingReminderApproval: BookingReminderApproval, options?: Parameters<typeof customFetch>[1]): Promise<BookingReminder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<BookingReminder>(getSendBookingReminderUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bookingReminderApproval)
+  }
+);}
+
+
+
+
+
+export const getSendBookingReminderMutationKey = () => ['sendBookingReminder'] as const;
+
+export const getSendBookingReminderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendBookingReminder>>, TError,SendBookingReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendBookingReminder>>, TError,SendBookingReminderMutationVariables, TContext> => {
+
+const mutationKey = getSendBookingReminderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendBookingReminder>>, SendBookingReminderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  sendBookingReminder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendBookingReminderMutationResult = NonNullable<Awaited<ReturnType<typeof sendBookingReminder>>>
+    export type SendBookingReminderMutationBody = BodyType<BookingReminderApproval>
+    export type SendBookingReminderMutationError = ErrorType<unknown>
+    export type SendBookingReminderMutationVariables = {id: string;data: BodyType<BookingReminderApproval>}
+
+    export const useSendBookingReminder = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendBookingReminder>>, TError,SendBookingReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendBookingReminder>>,
+        TError,
+        SendBookingReminderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendBookingReminderMutationOptions(options), queryClient);
+    }
+
+export const getReconcileBookingReminderUrl = (id: string,) => {
+
+
+
+
+  return `/api/tally/reminders/${id}/reconcile`
+}
+
+export const reconcileBookingReminder = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<BookingReminder> => {
+
+  return customFetch<BookingReminder>(getReconcileBookingReminderUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getReconcileBookingReminderMutationKey = () => ['reconcileBookingReminder'] as const;
+
+export const getReconcileBookingReminderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileBookingReminder>>, TError,ReconcileBookingReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reconcileBookingReminder>>, TError,ReconcileBookingReminderMutationVariables, TContext> => {
+
+const mutationKey = getReconcileBookingReminderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reconcileBookingReminder>>, ReconcileBookingReminderMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  reconcileBookingReminder(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReconcileBookingReminderMutationResult = NonNullable<Awaited<ReturnType<typeof reconcileBookingReminder>>>
+
+    export type ReconcileBookingReminderMutationError = ErrorType<unknown>
+    export type ReconcileBookingReminderMutationVariables = {id: string}
+
+    export const useReconcileBookingReminder = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileBookingReminder>>, TError,ReconcileBookingReminderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reconcileBookingReminder>>,
+        TError,
+        ReconcileBookingReminderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReconcileBookingReminderMutationOptions(options), queryClient);
     }
 
 export const getGetTallyFollowUpsUrl = () => {

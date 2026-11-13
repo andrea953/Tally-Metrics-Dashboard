@@ -80,6 +80,7 @@ export const requireTeamMember: RequestHandler = async (req, res, next) => {
       return;
     }
 
+    res.locals.teamEmail = primaryEmail?.toLowerCase();
     next();
   } catch (error) {
     req.log.error({ err: error, userId }, "Could not verify Tally team access");

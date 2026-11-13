@@ -55,6 +55,11 @@ export interface TallySummary {
   bookingRate: number | null;
   /** @nullable */
   pendingFollowUps: number | null;
+  /**
+     * EA-approved booking reminders confirmed sent through this app, counted by Toronto send date. Drafts and uncertain sends are excluded.
+     * @nullable
+     */
+  eaFollowUpsSent: number | null;
   completedSubmissions: number;
   /** @nullable */
   partialSubmissions: number | null;

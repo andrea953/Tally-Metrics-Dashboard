@@ -30,6 +30,7 @@ import {
 } from "../lib/tally-reporting";
 import { requireTeamMember } from "../middlewares/require-team-member";
 import { withReferralCorrections } from "../lib/tally-referral-corrections";
+import { sentReminderCount } from "../lib/booking-reminders";
 
 const router: IRouter = Router();
 router.use(requireTeamMember);
@@ -211,6 +212,12 @@ async function getDataset(req: Request) {
     };
   });
 
+  let eaFollowUpsSent: number | null = null;
+  try {
+    eaFollowUpsSent = await sentReminderCount(start, end);
+  } catch {
+    req.log.warn("EA follow-up send counts unavailable");
+  }
   return {
     sourceStatus,
     summary: {
@@ -252,6 +259,7 @@ async function getDataset(req: Request) {
       assignedBookings: calendarBookings,
       bookingRate: null,
       pendingFollowUps: null,
+      eaFollowUpsSent,
       followUpsAssigned: null,
       assignmentCalendarMismatches: null,
       matching: matching ? {

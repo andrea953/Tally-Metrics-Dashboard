@@ -9,6 +9,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, ChevronLeft, ClipboardList, FileCheck2, LockKeyhole, LogOut, RotateCw } from "lucide-react";
 import { Link } from "wouter";
+import { BookingReminders } from "@/components/booking-reminders/booking-reminders";
 
 function wordCountLabel(total: number) {
   return `${total} ${total === 1 ? "submission" : "submissions"}`;
@@ -340,6 +341,13 @@ export default function Submissions() {
             </div>
           )}
         </section>
+        <BookingReminders
+          onOpenSubmission={(id) => {
+            setSelectedId(id);
+            setRequestedSubmissionId(id);
+            requestAnimationFrame(() => document.getElementById("submission-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          }}
+        />
       </div>
     </main>
   );

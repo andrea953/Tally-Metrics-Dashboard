@@ -259,6 +259,108 @@ paths:
           description: Too many requests
         "503":
           description: Source or correction storage unavailable; no change confirmed
+  /tally/reminders:
+    get:
+      operationId: getBookingReminders
+      tags: [tally]
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 10000, default: 1 }
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, draft, sent, dismissed, uncertain, blocked]
+            default: draft
+      responses:
+        "200":
+          description: Private booking reminder queue
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookingReminderPage" }
+  /tally/reminders/prepare:
+    post:
+      operationId: prepareBookingReminders
+      tags: [tally]
+      responses:
+        "200":
+          description: Prepared local drafts only; no Gmail writes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReminderPreparation" }
+  /tally/reminders/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ReminderSubmissionId"
+    get:
+      operationId: getBookingReminder
+      tags: [tally]
+      responses:
+        "200":
+          description: Open a private draft or sent reminder
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookingReminder" }
+    patch:
+      operationId: updateBookingReminder
+      tags: [tally]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BookingReminderEdit" }
+      responses:
+        "200":
+          description: Draft updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookingReminder" }
+  /tally/reminders/{id}/review:
+    parameters:
+      - $ref: "#/components/parameters/ReminderSubmissionId"
+    post:
+      operationId: reviewBookingReminder
+      tags: [tally]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BookingReminderReview" }
+      responses:
+        "200":
+          description: Draft dismissed or restored after eligibility checks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookingReminder" }
+  /tally/reminders/{id}/send:
+    parameters:
+      - $ref: "#/components/parameters/ReminderSubmissionId"
+    post:
+      operationId: sendBookingReminder
+      tags: [tally]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BookingReminderApproval" }
+      responses:
+        "200":
+          description: Gmail confirmed sending or delivery status is uncertain
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookingReminder" }
+  /tally/reminders/{id}/reconcile:
+    parameters:
+      - $ref: "#/components/parameters/ReminderSubmissionId"
+    post:
+      operationId: reconcileBookingReminder
+      tags: [tally]
+      responses:
+        "200":
+          description: Checked Gmail Sent without sending or retrying
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookingReminder" }
   /tally/follow-ups:
     get:
       operationId: getTallyFollowUps
@@ -280,6 +382,15 @@ components:
       in: cookie
       name: __session
   parameters:
+    ReminderSubmissionId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+        pattern: "^[A-Za-z0-9_-]+$"
     ReportingRange:
       name: range
       in: query
@@ -297,6 +408,75 @@ components:
       schema:
         type: string
   schemas:
+    BookingReminderStatus:
+      type: string
+      enum: [draft, sending, sent, dismissed, uncertain, blocked]
+    BookingReminderSummary:
+      type: object
+      properties:
+        id: { type: string }
+        submittedAt: { type: string, format: date-time }
+        planner: { type: string }
+        status: { $ref: "#/components/schemas/BookingReminderStatus" }
+        updatedAt: { type: string, format: date-time }
+        sentAt: { type: ["string", "null"], format: date-time }
+        reason: { type: ["string", "null"] }
+      required: [id, submittedAt, planner, status, updatedAt, sentAt, reason]
+    BookingReminder:
+      allOf:
+        - $ref: "#/components/schemas/BookingReminderSummary"
+        - type: object
+          properties:
+            recipient: { type: ["string", "null"] }
+            sender: { type: string }
+            subject: { type: ["string", "null"] }
+            body: { type: ["string", "null"] }
+            canApprove: { type: boolean }
+          required: [recipient, sender, subject, body, canApprove]
+    BookingReminderPage:
+      type: object
+      properties:
+        records:
+          type: array
+          items: { $ref: "#/components/schemas/BookingReminderSummary" }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        scopeStart: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        draftCount: { type: integer }
+        sentCount: { type: integer }
+        uncertainCount: { type: integer }
+        lastPreparedAt: { type: ["string", "null"], format: date-time }
+        preparationUnavailable: { type: boolean }
+        canApprove: { type: boolean }
+      required: [records, total, page, pageSize, scopeStart, draftCount, sentCount, uncertainCount, lastPreparedAt, preparationUnavailable, canApprove]
+    BookingReminderEdit:
+      type: object
+      additionalProperties: false
+      properties:
+        updatedAt: { type: string, format: date-time }
+        subject: { type: string, minLength: 1, maxLength: 200, pattern: "^[^\\r\\n]+$" }
+        body: { type: string, minLength: 1, maxLength: 6000 }
+      required: [updatedAt, subject, body]
+    BookingReminderReview:
+      type: object
+      additionalProperties: false
+      properties:
+        updatedAt: { type: string, format: date-time }
+        action: { type: string, enum: [dismiss, restore] }
+      required: [updatedAt, action]
+    BookingReminderApproval:
+      type: object
+      additionalProperties: false
+      properties:
+        updatedAt: { type: string, format: date-time }
+        approved: { type: boolean, enum: [true] }
+      required: [updatedAt, approved]
+    ReminderPreparation:
+      type: object
+      properties:
+        prepared: { type: integer }
+      required: [prepared]
     LiveSourceError:
       type: object
       properties:
@@ -427,6 +607,9 @@ components:
           type: [number, "null"]
         pendingFollowUps:
           type: [integer, "null"]
+        eaFollowUpsSent:
+          type: [integer, "null"]
+          description: EA-approved booking reminders confirmed sent through this app, counted by Toronto send date. Drafts and uncertain sends are excluded.
         completedSubmissions:
           type: integer
         partialSubmissions:
@@ -510,6 +693,7 @@ components:
         - assignedBookings
         - bookingRate
         - pendingFollowUps
+        - eaFollowUpsSent
         - completedSubmissions
         - partialSubmissions
         - unmatchedSubmissions

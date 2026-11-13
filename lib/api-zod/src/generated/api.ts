@@ -194,6 +194,7 @@ export const GetTallySummaryResponse = zod.object({
   "assignedBookings": zod.int().nullable().describe('Confirmed consultation appointments starting within the selected window, deduplicated across planner calendars.'),
   "bookingRate": zod.number().nullable(),
   "pendingFollowUps": zod.int().nullable(),
+  "eaFollowUpsSent": zod.int().nullable().describe('EA-approved booking reminders confirmed sent through this app, counted by Toronto send date. Drafts and uncertain sends are excluded.'),
   "completedSubmissions": zod.int(),
   "partialSubmissions": zod.int().nullable(),
   "unmatchedSubmissions": zod.int().nullable(),
@@ -376,6 +377,206 @@ export const UpdateReferralCategoryBody = zod.object({
 export const UpdateReferralCategoryResponse = zod.object({
   "category": zod.union([zod.literal(null),zod.literal('AOP.ca'),zod.literal('Reddit'),zod.literal('Facebook (forum)'),zod.literal('Referral'),zod.literal('Google search/internet search'),zod.literal('AI'),zod.literal('Media'),zod.literal('FPAC'),zod.literal('Other website redirect'),zod.literal('Other')]).nullable()
 })
+
+
+export const getBookingRemindersQueryPageDefault = 1;
+export const getBookingRemindersQueryPageMax = 10000;
+
+export const getBookingRemindersQueryStatusDefault = `draft`;
+
+export const GetBookingRemindersQueryParams = zod.object({
+  "page": zod.coerce.number().int().min(1).max(getBookingRemindersQueryPageMax).default(getBookingRemindersQueryPageDefault),
+  "status": zod.enum(['all', 'draft', 'sent', 'dismissed', 'uncertain', 'blocked']).default(getBookingRemindersQueryStatusDefault)
+})
+
+export const getBookingRemindersResponseScopeStartRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetBookingRemindersResponse = zod.object({
+  "records": zod.array(zod.object({
+  "id": zod.string(),
+  "submittedAt": zod.coerce.date(),
+  "planner": zod.string(),
+  "status": zod.enum(['draft', 'sending', 'sent', 'dismissed', 'uncertain', 'blocked']),
+  "updatedAt": zod.coerce.date(),
+  "sentAt": zod.coerce.date().nullable(),
+  "reason": zod.string().nullable()
+})),
+  "total": zod.int(),
+  "page": zod.int(),
+  "pageSize": zod.int(),
+  "scopeStart": zod.string().regex(getBookingRemindersResponseScopeStartRegExp),
+  "draftCount": zod.int(),
+  "sentCount": zod.int(),
+  "uncertainCount": zod.int(),
+  "lastPreparedAt": zod.coerce.date().nullable(),
+  "preparationUnavailable": zod.boolean(),
+  "canApprove": zod.boolean()
+})
+
+
+export const PrepareBookingRemindersResponse = zod.object({
+  "prepared": zod.int()
+})
+
+
+export const getBookingReminderPathIdMax = 100;
+
+
+export const getBookingReminderPathIdRegExp = new RegExp('^[A-Za-z0-9_-]+$');
+
+
+export const GetBookingReminderParams = zod.object({
+  "id": zod.coerce.string().min(1).max(getBookingReminderPathIdMax).regex(getBookingReminderPathIdRegExp)
+})
+
+export const GetBookingReminderResponse = zod.object({
+  "id": zod.string(),
+  "submittedAt": zod.coerce.date(),
+  "planner": zod.string(),
+  "status": zod.enum(['draft', 'sending', 'sent', 'dismissed', 'uncertain', 'blocked']),
+  "updatedAt": zod.coerce.date(),
+  "sentAt": zod.coerce.date().nullable(),
+  "reason": zod.string().nullable()
+}).and(zod.object({
+  "recipient": zod.string().nullable(),
+  "sender": zod.string(),
+  "subject": zod.string().nullable(),
+  "body": zod.string().nullable(),
+  "canApprove": zod.boolean()
+}))
+
+
+export const updateBookingReminderPathIdMax = 100;
+
+
+export const updateBookingReminderPathIdRegExp = new RegExp('^[A-Za-z0-9_-]+$');
+
+
+export const UpdateBookingReminderParams = zod.object({
+  "id": zod.coerce.string().min(1).max(updateBookingReminderPathIdMax).regex(updateBookingReminderPathIdRegExp)
+})
+
+export const updateBookingReminderBodySubjectMax = 200;
+
+
+export const updateBookingReminderBodySubjectRegExp = new RegExp('^[^\\r\\n]+$');
+export const updateBookingReminderBodyBodyMax = 6000;
+
+
+
+export const UpdateBookingReminderBody = zod.object({
+  "updatedAt": zod.coerce.date(),
+  "subject": zod.string().min(1).max(updateBookingReminderBodySubjectMax).regex(updateBookingReminderBodySubjectRegExp),
+  "body": zod.string().min(1).max(updateBookingReminderBodyBodyMax)
+})
+
+export const UpdateBookingReminderResponse = zod.object({
+  "id": zod.string(),
+  "submittedAt": zod.coerce.date(),
+  "planner": zod.string(),
+  "status": zod.enum(['draft', 'sending', 'sent', 'dismissed', 'uncertain', 'blocked']),
+  "updatedAt": zod.coerce.date(),
+  "sentAt": zod.coerce.date().nullable(),
+  "reason": zod.string().nullable()
+}).and(zod.object({
+  "recipient": zod.string().nullable(),
+  "sender": zod.string(),
+  "subject": zod.string().nullable(),
+  "body": zod.string().nullable(),
+  "canApprove": zod.boolean()
+}))
+
+
+export const reviewBookingReminderPathIdMax = 100;
+
+
+export const reviewBookingReminderPathIdRegExp = new RegExp('^[A-Za-z0-9_-]+$');
+
+
+export const ReviewBookingReminderParams = zod.object({
+  "id": zod.coerce.string().min(1).max(reviewBookingReminderPathIdMax).regex(reviewBookingReminderPathIdRegExp)
+})
+
+export const ReviewBookingReminderBody = zod.object({
+  "updatedAt": zod.coerce.date(),
+  "action": zod.enum(['dismiss', 'restore'])
+})
+
+export const ReviewBookingReminderResponse = zod.object({
+  "id": zod.string(),
+  "submittedAt": zod.coerce.date(),
+  "planner": zod.string(),
+  "status": zod.enum(['draft', 'sending', 'sent', 'dismissed', 'uncertain', 'blocked']),
+  "updatedAt": zod.coerce.date(),
+  "sentAt": zod.coerce.date().nullable(),
+  "reason": zod.string().nullable()
+}).and(zod.object({
+  "recipient": zod.string().nullable(),
+  "sender": zod.string(),
+  "subject": zod.string().nullable(),
+  "body": zod.string().nullable(),
+  "canApprove": zod.boolean()
+}))
+
+
+export const sendBookingReminderPathIdMax = 100;
+
+
+export const sendBookingReminderPathIdRegExp = new RegExp('^[A-Za-z0-9_-]+$');
+
+
+export const SendBookingReminderParams = zod.object({
+  "id": zod.coerce.string().min(1).max(sendBookingReminderPathIdMax).regex(sendBookingReminderPathIdRegExp)
+})
+
+export const SendBookingReminderBody = zod.object({
+  "updatedAt": zod.coerce.date(),
+  "approved": zod.literal(true)
+})
+
+export const SendBookingReminderResponse = zod.object({
+  "id": zod.string(),
+  "submittedAt": zod.coerce.date(),
+  "planner": zod.string(),
+  "status": zod.enum(['draft', 'sending', 'sent', 'dismissed', 'uncertain', 'blocked']),
+  "updatedAt": zod.coerce.date(),
+  "sentAt": zod.coerce.date().nullable(),
+  "reason": zod.string().nullable()
+}).and(zod.object({
+  "recipient": zod.string().nullable(),
+  "sender": zod.string(),
+  "subject": zod.string().nullable(),
+  "body": zod.string().nullable(),
+  "canApprove": zod.boolean()
+}))
+
+
+export const reconcileBookingReminderPathIdMax = 100;
+
+
+export const reconcileBookingReminderPathIdRegExp = new RegExp('^[A-Za-z0-9_-]+$');
+
+
+export const ReconcileBookingReminderParams = zod.object({
+  "id": zod.coerce.string().min(1).max(reconcileBookingReminderPathIdMax).regex(reconcileBookingReminderPathIdRegExp)
+})
+
+export const ReconcileBookingReminderResponse = zod.object({
+  "id": zod.string(),
+  "submittedAt": zod.coerce.date(),
+  "planner": zod.string(),
+  "status": zod.enum(['draft', 'sending', 'sent', 'dismissed', 'uncertain', 'blocked']),
+  "updatedAt": zod.coerce.date(),
+  "sentAt": zod.coerce.date().nullable(),
+  "reason": zod.string().nullable()
+}).and(zod.object({
+  "recipient": zod.string().nullable(),
+  "sender": zod.string(),
+  "subject": zod.string().nullable(),
+  "body": zod.string().nullable(),
+  "canApprove": zod.boolean()
+}))
 
 
 /**

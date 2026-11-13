@@ -43,7 +43,7 @@ export function KpiCards({ data, loading }: { data?: TallySummary; loading: bool
       {renderCard(data?.submissions == null ? "Completed Submissions" : "Total Submissions", data?.submissions ?? data?.completedSubmissions ?? null, data?.partialSubmissions == null ? "Completed records only · total and partial counts unavailable" : `${data.completedSubmissions} completed · ${data.partialSubmissions} partial · unique submission IDs`)}
       {renderCard(data?.matching ? "Completed Submission Match Rate" : "Lead-to-Booking Conversion", data?.conversionRate ?? null, data?.matching ? data.matching.matchedSubmissions === null ? "Insufficient verified client identity coverage" : `${data.matching.matchedSubmissions} matched / ${data.matching.eligibleSubmissions} eligible completed · ${data.matching.excludedSubmissions} excluded` : data?.unmatchedSubmissions == null ? "No verified conversion data for this window" : `${data.unmatchedSubmissions} not matched`, true)}
       {renderCard("Recognized Calendar Bookings", data?.assignedBookings ?? null, calendarDetail)}
-      {renderCard("EA Follow-ups", data?.pendingFollowUps ?? null, data?.followUpsAssigned == null ? "No verified follow-up count for this window" : `${data.followUpsAssigned} with Target_Planner assigned`)}
+      {renderCard("EA Follow-ups Sent", data?.eaFollowUpsSent ?? null, data?.eaFollowUpsSent == null ? "Sent follow-up count unavailable" : "Confirmed sends by Toronto send date · drafts and uncertain sends excluded")}
     </div>
   );
 }

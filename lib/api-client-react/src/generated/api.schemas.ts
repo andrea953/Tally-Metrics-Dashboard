@@ -5,6 +5,94 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type BookingReminderStatus = typeof BookingReminderStatus[keyof typeof BookingReminderStatus];
+
+
+export const BookingReminderStatus = {
+  draft: 'draft',
+  sending: 'sending',
+  sent: 'sent',
+  dismissed: 'dismissed',
+  uncertain: 'uncertain',
+  blocked: 'blocked',
+} as const;
+
+export interface BookingReminderSummary {
+  id: string;
+  submittedAt: string;
+  planner: string;
+  status: BookingReminderStatus;
+  updatedAt: string;
+  /** @nullable */
+  sentAt: string | null;
+  /** @nullable */
+  reason: string | null;
+}
+
+export type BookingReminder = BookingReminderSummary & ({
+  /** @nullable */
+  recipient: string | null;
+  sender: string;
+  /** @nullable */
+  subject: string | null;
+  /** @nullable */
+  body: string | null;
+  canApprove: boolean;
+});
+
+export interface BookingReminderPage {
+  records: BookingReminderSummary[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  scopeStart: string;
+  draftCount: number;
+  sentCount: number;
+  uncertainCount: number;
+  /** @nullable */
+  lastPreparedAt: string | null;
+  preparationUnavailable: boolean;
+  canApprove: boolean;
+}
+
+export interface BookingReminderEdit {
+  updatedAt: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^[^\r\n]+$
+     */
+  subject: string;
+  /**
+     * @minLength 1
+     * @maxLength 6000
+     */
+  body: string;
+}
+
+export type BookingReminderReviewAction = typeof BookingReminderReviewAction[keyof typeof BookingReminderReviewAction];
+
+
+export const BookingReminderReviewAction = {
+  dismiss: 'dismiss',
+  restore: 'restore',
+} as const;
+
+export interface BookingReminderReview {
+  updatedAt: string;
+  action: BookingReminderReviewAction;
+}
+
+export interface BookingReminderApproval {
+  updatedAt: string;
+  approved: true;
+}
+
+export interface ReminderPreparation {
+  prepared: number;
+}
+
 export interface LiveSourceError {
   error: string;
 }
@@ -329,6 +417,11 @@ export interface TallySummary {
   bookingRate: number | null;
   /** @nullable */
   pendingFollowUps: number | null;
+  /**
+     * EA-approved booking reminders confirmed sent through this app, counted by Toronto send date. Drafts and uncertain sends are excluded.
+     * @nullable
+     */
+  eaFollowUpsSent: number | null;
   completedSubmissions: number;
   /** @nullable */
   partialSubmissions: number | null;
@@ -474,4 +567,25 @@ export type GetTallyPlannersParams = {
   /** Unique value used to request a fresh source read */
   refresh?: RefreshTokenParameter;
 };
+
+export type GetBookingRemindersParams = {
+  /**
+   * @minimum 1
+   * @maximum 10000
+   */
+  page?: number;
+  status?: GetBookingRemindersStatus;
+};
+
+export type GetBookingRemindersStatus = typeof GetBookingRemindersStatus[keyof typeof GetBookingRemindersStatus];
+
+
+export const GetBookingRemindersStatus = {
+  all: 'all',
+  draft: 'draft',
+  sent: 'sent',
+  dismissed: 'dismissed',
+  uncertain: 'uncertain',
+  blocked: 'blocked',
+} as const;
 

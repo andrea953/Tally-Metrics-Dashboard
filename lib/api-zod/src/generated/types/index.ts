@@ -6,11 +6,21 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './bookingReminder';
+export * from './bookingReminderApproval';
+export * from './bookingReminderEdit';
+export * from './bookingReminderPage';
+export * from './bookingReminderReview';
+export * from './bookingReminderReviewAction';
+export * from './bookingReminderStatus';
+export * from './bookingReminderSummary';
 export * from './calendarDiagnostics';
 export * from './calendarTitleExclusionCount';
 export * from './calendarTitleExclusionCountReason';
 export * from './followUp';
 export * from './followUpStatus';
+export * from './getBookingRemindersParams';
+export * from './getBookingRemindersStatus';
 export * from './getTallyPlannersParams';
 export * from './getTallySubmissionsParams';
 export * from './getTallySubmissionsStatus';
@@ -35,6 +45,7 @@ export * from './referralSourceReviewItem';
 export * from './referralSourceReviewItemCategory';
 export * from './referralSourceTrends';
 export * from './refreshTokenParameter';
+export * from './reminderPreparation';
 export * from './reportingRangeParameter';
 export * from './submissionMatching';
 export * from './tallySubmissionAnswer';
