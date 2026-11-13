@@ -8,6 +8,10 @@
 
 export interface TallyTrend {
   week: string;
+  period: string;
+  startDate: string;
+  endDate: string;
+  partial: boolean;
   submissions: number;
   /** @nullable */
   calendarConversions: number | null;

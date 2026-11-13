@@ -5,6 +5,7 @@ import {
   GetTallySummaryResponse,
   GetTallyTrendsResponse,
   GetTallyHistoricalDigestResponse,
+  GetTallyTrendsQueryParams,
 } from "@workspace/api-zod";
 import {
   addDays,
@@ -31,6 +32,7 @@ import {
 import { requireTeamMember } from "../middlewares/require-team-member";
 import { withReferralCorrections } from "../lib/tally-referral-corrections";
 import { sentReminderCount } from "../lib/booking-reminders";
+import { calendarBuckets, prospectPlanner, reportingContext, validReportingPeriod } from "../lib/reporting-periods";
 
 const router: IRouter = Router();
 router.use(requireTeamMember);
@@ -87,16 +89,13 @@ function titleExclusionCounts(
 }
 
 async function getDataset(req: Request) {
-  const requestedRange =
-    typeof req.query["range"] === "string" ? req.query["range"] : "week";
-  const reportingRange: ReportingRange = [
-    "week",
-    "4weeks",
-    "12weeks",
-    "all",
-  ].includes(requestedRange)
-    ? (requestedRange as ReportingRange)
-    : "week";
+  const parsed = GetTallyTrendsQueryParams.safeParse(req.query);
+  if (!parsed.success) throw new ReportingQueryError("Choose a valid reporting window, planner, and trend interval.");
+  const { range: reportingRange, planner, period, interval } = parsed.data;
+  const today = torontoDate(new Date().toISOString());
+  if (period && !validReportingPeriod(period, today)) {
+    throw new ReportingQueryError("Choose a valid calendar period no later than today.");
+  }
   const { history, tallyHistory: sourceTallyHistory } = await loadLiveIntake(
     typeof req.query["refresh"] === "string" ? req.query["refresh"] : undefined,
     undefined,
@@ -105,18 +104,26 @@ async function getDataset(req: Request) {
   const tallyHistory = sourceTallyHistory ? await withReferralCorrections(sourceTallyHistory) : null;
   const { verifiedAt, latestSubmissionAt } = history;
   const submissionsForMatching = history.submissions;
+  const selectedCompleted = submissionsForMatching.filter(record => planner === "all" || prospectPlanner(record) === planner);
+  const selectedIds = new Set(selectedCompleted.map(record => record.id));
+  const scopedTallyHistory = tallyHistory ? {
+    ...tallyHistory, records: tallyHistory.records.filter(record => planner === "all" || prospectPlanner(record) === planner),
+  } : null;
   const sourceStatus = "live" as const;
 
-  const { start, end } = reportingWindow(reportingRange, verifiedAt);
-  const tallyTotals = tallyHistory ? countTallyRecords(tallyHistory, start, end) : null;
+  const { start, end } = reportingWindow(reportingRange as ReportingRange, verifiedAt, period);
+  if (start >= end) throw new ReportingQueryError("This period is outside the verified history available since August 1, 2026.");
+  const context = reportingContext(reportingRange, planner, verifiedAt, period);
+  const tallyTotals = scopedTallyHistory ? countTallyRecords(scopedTallyHistory, start, end) : null;
   const referralSourceBySubmissionId = new Map(
-    (tallyTotals?.records ?? [])
+    (scopedTallyHistory?.records ?? [])
       .filter(record => record.completed)
       .map(record => [record.id, record.referralSource]),
   );
   let calendarHistory: TallyCalendarHistory | undefined;
-  const today = torontoDate(new Date().toISOString());
-  const observationEnd = addDays(today > end ? today : end, 90);
+  // A stable observation horizon lets period/planner changes share one verified
+  // calendar scan, including the same scan used by reminder eligibility.
+  const observationEnd = addDays(today, 90);
   if (sourceStatus === "live") {
     try {
       calendarHistory = await getTallyCalendarHistory(
@@ -129,8 +136,8 @@ async function getDataset(req: Request) {
   }
   const calendarTotals = calendarHistory ? countCalendarBookings(calendarHistory, start, end) : null;
   const matching = calendarHistory?.records
-    ? matchSubmissions(submissionsForMatching, calendarHistory.records, start, end, referralSourceBySubmissionId) : null;
-  const intake = summarizeCompletedIntake(submissionsForMatching, start, end);
+    ? matchSubmissions(submissionsForMatching, calendarHistory.records, start, end, referralSourceBySubmissionId, selectedIds) : null;
+  const intake = summarizeCompletedIntake(selectedCompleted, start, end);
   const referralSources = tallyTotals
     ? summarizeReferralSources(tallyTotals.records)
     : null;
@@ -145,12 +152,12 @@ async function getDataset(req: Request) {
     ? summarizeReferralSourceReview(tallyTotals.records)
     : null;
   const referralSourceTrends = tallyTotals
-    ? summarizeReferralSourceTrends(tallyTotals.records, start, end)
+    ? summarizeReferralSourceTrends(scopedTallyHistory!.records, CALENDAR_HISTORY_START, addDays(torontoDate(verifiedAt), 1))
     : null;
   const partialSubmissions = tallyTotals?.partial ?? null;
   const submissions = tallyTotals?.total ?? null;
   const calendarConversions = matching?.matchedSubmissions ?? null;
-  const calendarBookings = calendarTotals?.bookings ?? null;
+  const calendarBookings = calendarTotals ? planner === "all" ? calendarTotals.bookings : calendarTotals.byPlanner[planner] ?? 0 : null;
   const partialPreferenceCounts: Record<string, number> = {};
   const partialAssignmentCounts: Record<string, number> = {};
   for (const record of tallyTotals?.records ?? []) {
@@ -214,13 +221,14 @@ async function getDataset(req: Request) {
 
   let eaFollowUpsSent: number | null = null;
   try {
-    eaFollowUpsSent = await sentReminderCount(start, end);
+    eaFollowUpsSent = await sentReminderCount(start, end, planner);
   } catch {
     req.log.warn("EA follow-up send counts unavailable");
   }
   return {
     sourceStatus,
     summary: {
+      reporting: { ...context, startDate: start, endDate: addDays(end, -1) },
       periodLabel,
       generatedAt: new Date().toISOString(),
       sourceStatus,
@@ -236,19 +244,19 @@ async function getDataset(req: Request) {
       calendarSourceDetail: calendarHistory
         ? `All four planner calendars were fully paginated for ${dateLabel(CALENDAR_HISTORY_START)}–${dateLabel(observationEnd)}, ${observationEnd.slice(0, 4)} (end exclusive). Confirmed “Complimentary Consultation with …” events count as bookings; other confirmed consultation-like titles are diagnostics only. Shared events count once. Appointment totals use the selected reporting window.`
         : "Calendar coverage is incomplete or unavailable; counts and diagnostics are unavailable, not zero. No partial or historical figures are substituted.",
-      calendarUnattributedBookings: calendarTotals?.unattributed ?? null,
+      calendarUnattributedBookings: planner === "all" ? calendarTotals?.unattributed ?? null : null,
       calendarDiagnostics: calendarTotals ? {
-        recognizedBookings: calendarTotals.bookings,
-        ambiguousAttributionBookings: calendarTotals.unattributed,
+        recognizedBookings: calendarBookings!,
+        ambiguousAttributionBookings: planner === "all" ? calendarTotals.unattributed : 0,
         excludedByTitle: titleExclusionCounts(
           Object.fromEntries(CONSULTATION_LIKE_TITLE_REASONS.map((reason) => [
             reason,
-            Object.values(calendarTotals.excludedByTitle)
+            Object.entries(calendarTotals.excludedByTitle).filter(([name]) => planner === "all" || name === planner).map(([, value]) => value)
               .reduce((sum, counts) => sum + counts[reason], 0) +
-              calendarTotals.excludedByTitleUnattributed[reason],
+              (planner === "all" ? calendarTotals.excludedByTitleUnattributed[reason] : 0),
           ])),
         ),
-        excludedByTitleUnattributed: titleExclusionCounts(calendarTotals.excludedByTitleUnattributed),
+        excludedByTitleUnattributed: titleExclusionCounts(planner === "all" ? calendarTotals.excludedByTitleUnattributed : undefined),
       } : null,
       submissions,
       completedSubmissions: intake.completedSubmissions,
@@ -281,37 +289,30 @@ async function getDataset(req: Request) {
       preferenceBreakdown,
       historicalDigest: verifiedHistoricalDigest,
     },
-    trends: (() => {
-      const result = [];
-      for (let day = start; day < end;) {
-        const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
-        const nextMonday = addDays(day, ((8 - weekday) % 7) || 7);
-        const bucketEnd = nextMonday < end ? nextMonday : end;
-        const bucketLastDay = addDays(bucketEnd, -1);
-        result.push({
-          week: day === bucketLastDay ? dateLabel(day) : `${dateLabel(day)}–${dateLabel(bucketLastDay)}`,
-          submissions: intake.days.filter(recordDay => recordDay >= day && recordDay < bucketEnd).length,
-          calendarConversions: calendarHistory?.records
-            ? matchSubmissions(submissionsForMatching, calendarHistory.records, day, bucketEnd).matchedSubmissions
-            : null,
-          assignedBookings: calendarHistory
-            ? countCalendarBookings(calendarHistory, day, bucketEnd).bookings
-            : null,
-        });
-        day = bucketEnd;
-      }
-      return result;
-    })(),
-    planners,
+    trends: calendarBuckets(interval, CALENDAR_HISTORY_START, addDays(torontoDate(verifiedAt), 1)).map(bucket => {
+      const bucketEnd = addDays(bucket.endDate, 1);
+      const totals = calendarHistory ? countCalendarBookings(calendarHistory, bucket.startDate, bucketEnd) : null;
+      return {
+        ...bucket, week: bucket.period,
+        submissions: summarizeCompletedIntake(selectedCompleted, bucket.startDate, bucketEnd).completedSubmissions,
+        calendarConversions: calendarHistory?.records ? matchSubmissions(
+          submissionsForMatching, calendarHistory.records, bucket.startDate, bucketEnd, referralSourceBySubmissionId, selectedIds,
+        ).matchedSubmissions : null,
+        assignedBookings: totals ? planner === "all" ? totals.bookings : totals.byPlanner[planner] ?? 0 : null,
+      };
+    }),
+    planners: planners.filter(row => planner === "all" || row.planner === planner),
   };
 }
 
+class ReportingQueryError extends Error {}
 async function liveDatasetOrUnavailable(req: Request, res: Response) {
   try {
     return await getDataset(req);
   } catch (error) {
-    if (!(error instanceof LiveIntakeUnavailableError)) throw error;
-    res.status(503).json({ error: error.message });
+    if (error instanceof ReportingQueryError) { res.status(400).json({ error: error.message }); return null; }
+    req.log.warn({ code: error instanceof Error ? error.name : "UnknownError" }, "Live reporting unavailable");
+    res.status(503).json({ error: error instanceof LiveIntakeUnavailableError ? error.message : "Live reporting could not be verified. Try refreshing the source data." });
     return null;
   }
 }

@@ -11,6 +11,9 @@ export type ReportingRangeParameter = typeof ReportingRangeParameter[keyof typeo
 
 export const ReportingRangeParameter = {
   week: 'week',
+  month: 'month',
+  quarter: 'quarter',
+  year: 'year',
   '4weeks': '4weeks',
   '12weeks': '12weeks',
   all: 'all',

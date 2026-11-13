@@ -5,12 +5,22 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PlannerFilterParameter } from './plannerFilterParameter';
 import type { RefreshTokenParameter } from './refreshTokenParameter';
+import type { ReportingPeriodParameter } from './reportingPeriodParameter';
 import type { ReportingRangeParameter } from './reportingRangeParameter';
+import type { TrendIntervalParameter } from './trendIntervalParameter';
 
 export type GetTallyTrendsParams = {
   /** Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check. */
   range?: ReportingRangeParameter;
+  planner?: PlannerFilterParameter;
+  /**
+   * A date identifying a calendar period. Defaults to the current period.
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  period?: ReportingPeriodParameter;
+  interval?: TrendIntervalParameter;
   /** Unique value used to request a fresh source read */
   refresh?: RefreshTokenParameter;
 };

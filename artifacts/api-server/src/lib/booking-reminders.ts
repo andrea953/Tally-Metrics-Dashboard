@@ -214,9 +214,10 @@ export async function reconcileReminder(id: string, find = findSentReminder) {
   return row ?? getReminder(id);
 }
 
-export async function sentReminderCount(start: string, end: string) {
+export async function sentReminderCount(start: string, end: string, planner = "all") {
   const rows = await db.select({ sentAt: reminders.sentAt }).from(reminders)
-    .where(and(eq(reminders.formId, TALLY_FORM_ID), eq(reminders.status, "sent")));
+    .where(and(eq(reminders.formId, TALLY_FORM_ID), eq(reminders.status, "sent"),
+      planner === "all" ? undefined : eq(reminders.planner, planner)));
   return rows.filter(row => row.sentAt && torontoDate(row.sentAt.toISOString()) >= start && torontoDate(row.sentAt.toISOString()) < end).length;
 }
 

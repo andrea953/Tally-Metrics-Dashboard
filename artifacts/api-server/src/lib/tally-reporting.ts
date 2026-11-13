@@ -1,8 +1,9 @@
 import { addDays, torontoDate, weekStart } from "./tally-slack";
 import { CALENDAR_HISTORY_START } from "./tally-calendar";
 import type { TallySubmission } from "./tally-matching";
+import { calendarBounds, calendarBuckets, type CalendarInterval } from "./reporting-periods";
 
-export type ReportingRange = "week" | "4weeks" | "12weeks" | "all";
+export type ReportingRange = "week" | "month" | "quarter" | "year" | "4weeks" | "12weeks" | "all";
 
 export const REFERRAL_SOURCE_CATEGORIES = [
   "AOP.ca",
@@ -41,6 +42,7 @@ export type ReferralSourceTrendPeriod = {
   startDate: string;
   endDate: string;
   sources: ReferralSourceMetric[];
+  partial: boolean;
 };
 
 const REFERRAL_SOURCE_RULES: Array<[Exclude<ReferralSourceCategory,
@@ -248,6 +250,8 @@ export function summarizeReferralSourceTrends(
         period,
         startDate: bucket.startDate,
         endDate: bucket.endDate,
+        partial: bucket.startDate !== calendarBounds(granularity, bucket.startDate).start ||
+          addDays(bucket.endDate, 1) !== calendarBounds(granularity, bucket.startDate).end,
         sources: [...bucket.counts.entries()]
           .map(([category, submissions]) => ({ category, submissions }))
           .sort((a, b) =>
@@ -257,12 +261,24 @@ export function summarizeReferralSourceTrends(
     });
   };
 
-  return { weekly: buildPeriods("week"), monthly: buildPeriods("month") };
+  const aggregate = (interval: "quarter" | "year"): ReferralSourceTrendPeriod[] =>
+    calendarBuckets(interval, start, end).map(bucket => ({
+      ...bucket, sources: summarizeReferralSources(records.filter(record => {
+        const day = torontoDate(record.submittedAt);
+        return day >= bucket.startDate && day <= bucket.endDate;
+      })),
+    }));
+  return { weekly: buildPeriods("week"), monthly: buildPeriods("month"), quarterly: aggregate("quarter"), annual: aggregate("year") };
 }
 
 /** Rolling ranges include today and never borrow dates from the latest submission. */
-export function reportingWindow(range: ReportingRange, verifiedAt: string) {
-  const end = addDays(torontoDate(verifiedAt), 1);
+export function reportingWindow(range: ReportingRange, verifiedAt: string, period?: string) {
+  let end = addDays(torontoDate(verifiedAt), 1);
+  if (["week", "month", "quarter", "year"].includes(range)) {
+    const bounds = calendarBounds(range as CalendarInterval, period ?? torontoDate(verifiedAt));
+    end = bounds.end < end ? bounds.end : end;
+    return { start: bounds.start < CALENDAR_HISTORY_START ? CALENDAR_HISTORY_START : bounds.start, end };
+  }
   const requestedStart = range === "all" ? CALENDAR_HISTORY_START
     : range === "week" ? weekStart(verifiedAt)
     : addDays(end, range === "4weeks" ? -28 : -84);

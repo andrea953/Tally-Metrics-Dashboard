@@ -145,13 +145,14 @@ export function matchSubmissions(
   start: string,
   end: string,
   referralSourceBySubmissionId?: ReadonlyMap<string, string>,
+  selectedIds?: ReadonlySet<string>,
 ): SubmissionMatching {
   const submissions = [...new Map(allSubmissions.map(s => [s.id, s])).values()];
   const emailCounts = new Map<string, number>();
   for (const s of submissions) if (s.email) emailCounts.set(s.email, (emailCounts.get(s.email) ?? 0) + 1);
   const selected = submissions.filter(s => {
     const date = torontoDateFormatter.format(new Date(s.submittedAt));
-    return date >= start && date < end;
+    return date >= start && date < end && (!selectedIds || selectedIds.has(s.id));
   });
   const eligible = selected.filter(s => s.email && emailCounts.get(s.email) === 1);
   const eligibleByPreference: Record<string, number> = {};

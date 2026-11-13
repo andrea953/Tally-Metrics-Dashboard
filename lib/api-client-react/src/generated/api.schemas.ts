@@ -5,6 +5,23 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type ReportingContextPeriodsItem = {
+  value: string;
+  label: string;
+};
+
+export interface ReportingContext {
+  range: string;
+  planner: string;
+  period: string;
+  startDate: string;
+  endDate: string;
+  partial: boolean;
+  coverageStart: string;
+  coverageEnd: string;
+  periods: ReportingContextPeriodsItem[];
+}
+
 export type BookingReminderStatus = typeof BookingReminderStatus[keyof typeof BookingReminderStatus];
 
 
@@ -325,6 +342,7 @@ export interface ReferralSourceReview {
 }
 
 export interface ReferralSourcePeriod {
+  partial: boolean;
   period: string;
   startDate: string;
   endDate: string;
@@ -334,6 +352,8 @@ export interface ReferralSourcePeriod {
 export interface ReferralSourceTrends {
   weekly: ReferralSourcePeriod[];
   monthly: ReferralSourcePeriod[];
+  quarterly: ReferralSourcePeriod[];
+  annual: ReferralSourcePeriod[];
 }
 
 export interface PreferenceMetric {
@@ -381,6 +401,7 @@ export interface HistoricalDigest {
 }
 
 export interface TallySummary {
+  reporting: ReportingContext;
   periodLabel: string;
   generatedAt: string;
   sourceStatus: TallySummarySourceStatus;
@@ -440,7 +461,7 @@ export interface TallySummary {
   referralSourceMatches: ReferralSourceMatchMetric[] | null;
   /** Latest mixed or uncategorized referral answers for signed-in team review; null when full Tally history is unavailable. */
   referralSourceReview: ReferralSourceReview | null;
-  /** Weekly and monthly rule-based source counts for distinct submissions in the selected window; null when full Tally history is unavailable. */
+  /** Referral composition across available source history, filtered by planner; independent of the selected KPI reporting period. */
   referralSourceTrends: ReferralSourceTrends | null;
   preferenceBreakdown: PreferenceMetric[];
   historicalDigest: HistoricalDigest | null;
@@ -473,6 +494,10 @@ export interface ReferralCategoryUpdate {
 
 export interface TallyTrend {
   week: string;
+  period: string;
+  startDate: string;
+  endDate: string;
+  partial: boolean;
   submissions: number;
   /** @nullable */
   calendarConversions: number | null;
@@ -514,11 +539,39 @@ export interface FollowUp {
   submitted: string;
 }
 
+export type PlannerFilterParameter = typeof PlannerFilterParameter[keyof typeof PlannerFilterParameter];
+
+
+export const PlannerFilterParameter = {
+  all: 'all',
+  Andrea: 'Andrea',
+  Jennifer: 'Jennifer',
+  Vikki: 'Vikki',
+  Shay: 'Shay',
+} as const;
+
+/**
+ * A date identifying a calendar period. Defaults to the current period.
+ */
+export type ReportingPeriodParameter = string;
+
+export type TrendIntervalParameter = typeof TrendIntervalParameter[keyof typeof TrendIntervalParameter];
+
+
+export const TrendIntervalParameter = {
+  month: 'month',
+  quarter: 'quarter',
+  year: 'year',
+} as const;
+
 export type ReportingRangeParameter = typeof ReportingRangeParameter[keyof typeof ReportingRangeParameter];
 
 
 export const ReportingRangeParameter = {
   week: 'week',
+  month: 'month',
+  quarter: 'quarter',
+  year: 'year',
   '4weeks': '4weeks',
   '12weeks': '12weeks',
   all: 'all',
@@ -550,6 +603,12 @@ export const GetTallySubmissionsStatus = {
 export type GetTallySummaryParams = {
   /** Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check. */
   range?: ReportingRangeParameter;
+  planner?: PlannerFilterParameter;
+  /**
+   * A date identifying a calendar period. Defaults to the current period.
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  period?: ReportingPeriodParameter;
   /** Unique value used to request a fresh source read */
   refresh?: RefreshTokenParameter;
 };
@@ -557,6 +616,13 @@ export type GetTallySummaryParams = {
 export type GetTallyTrendsParams = {
   /** Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check. */
   range?: ReportingRangeParameter;
+  planner?: PlannerFilterParameter;
+  /**
+   * A date identifying a calendar period. Defaults to the current period.
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  period?: ReportingPeriodParameter;
+  interval?: TrendIntervalParameter;
   /** Unique value used to request a fresh source read */
   refresh?: RefreshTokenParameter;
 };
@@ -564,6 +630,12 @@ export type GetTallyTrendsParams = {
 export type GetTallyPlannersParams = {
   /** Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check. */
   range?: ReportingRangeParameter;
+  planner?: PlannerFilterParameter;
+  /**
+   * A date identifying a calendar period. Defaults to the current period.
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  period?: ReportingPeriodParameter;
   /** Unique value used to request a fresh source read */
   refresh?: RefreshTokenParameter;
 };

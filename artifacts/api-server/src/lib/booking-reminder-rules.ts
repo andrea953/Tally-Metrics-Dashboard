@@ -3,6 +3,9 @@ import type { TallySourceHistory } from "./tally-source";
 import type { SubmissionBooking } from "./tally-matching";
 
 export const REMINDER_SENDER = "ea@moderncents.ca";
+export function canApproveReminder(email: unknown): boolean {
+  return typeof email === "string" && ["ea@moderncents.ca", "andrea@moderncents.ca"].includes(email.toLowerCase());
+}
 export const PLANNER_BOOKING_LINKS: Record<string, string> = {
   Andrea: "https://meeting.superadvisor.ai/scheduler-page/?configId=7e0ac457-5539-4dfe-9619-941c40c99984",
   Jennifer: "https://meeting.superadvisor.ai/scheduler-page/?configId=131a65d4-7e78-4c07-b087-558bba183bbf",

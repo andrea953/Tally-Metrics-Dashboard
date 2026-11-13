@@ -3,9 +3,9 @@ name: Prospect follow-up policy
 description: User-approved scope for consultation booking reminders and planner-link routing.
 ---
 
-Prepare consultation-booking follow-up drafts after 24 hours for EA approval, from ea@moderncents.ca. Record follow-ups in Prospect Tracking only, not Superadvisor. A pending draft is not a sent EA follow-up.
+Prepare consultation-booking follow-up drafts after 24 hours for approval by the EA or Andrea, from ea@moderncents.ca. Record follow-ups in Prospect Tracking only, not Superadvisor. A pending draft is not a sent EA follow-up.
 
-**Why:** The user chose draft approval, a 24-hour delay, the EA mailbox, and dashboard-only tracking.
+**Why:** The user chose draft approval, a 24-hour delay, the EA mailbox, and dashboard-only tracking, then explicitly authorized either the EA or Andrea to approve.
 
 **How to apply:** Do not enable automatic sending or count draft creation as delivery. Sending requires the authorized sender mailbox and approval.
 

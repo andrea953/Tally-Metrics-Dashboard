@@ -10,4 +10,6 @@ import type { ReferralSourcePeriod } from './referralSourcePeriod';
 export interface ReferralSourceTrends {
   weekly: ReferralSourcePeriod[];
   monthly: ReferralSourcePeriod[];
+  quarterly: ReferralSourcePeriod[];
+  annual: ReferralSourcePeriod[];
 }

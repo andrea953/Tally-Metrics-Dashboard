@@ -427,7 +427,7 @@ function ReminderDetail({ id, onClose, onAnnounce, onOpenSubmission, invalidate 
           </button>
           <p className="mt-2 flex items-start gap-2 text-xs leading-5 text-muted-foreground" data-testid="text-send-eligibility">
             <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            {!r.canApprove ? "Only the EA can send. Sign in as ea@moderncents.ca to approve; you can still edit or dismiss."
+            {!r.canApprove ? "Sign in as ea@moderncents.ca or andrea@moderncents.ca to approve and send. Other team members can edit or dismiss."
               : dirty ? "Save your edits first. Unsaved changes are never sent."
               : !r.recipient ? "No recipient address is available." : "You will see the exact email before it is sent."}
           </p>

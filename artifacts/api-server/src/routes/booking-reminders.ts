@@ -6,7 +6,7 @@ import {
   ReviewBookingReminderBody, SendBookingReminderBody,
 } from "@workspace/api-zod";
 import { requireTeamMember } from "../middlewares/require-team-member";
-import { REMINDER_SENDER } from "../lib/booking-reminder-rules";
+import { canApproveReminder } from "../lib/booking-reminder-rules";
 import {
   editReminder, getReminder, listReminders, prepareReminders, reconcileReminder,
   ReminderActionError, reminderDetails, reviewReminder, sendReminder,
@@ -14,7 +14,7 @@ import {
 
 const router: IRouter = Router();
 router.use(requireTeamMember);
-const canApprove = (res: Response) => res.locals.teamEmail === REMINDER_SENDER;
+const canApprove = (res: Response) => canApproveReminder(res.locals.teamEmail);
 
 async function respond(req: Request, res: Response, action: () => Promise<unknown>) {
   try {
@@ -65,7 +65,7 @@ router.post("/tally/reminders/:id/review", async (req, res): Promise<void> => {
 });
 
 router.post("/tally/reminders/:id/send", async (req, res): Promise<void> => {
-  if (!canApprove(res)) { res.status(403).json({ error: "Only the verified EA account can approve and send booking reminders." }); return; }
+  if (!canApprove(res)) { res.status(403).json({ error: "Only verified EA or Andrea accounts can approve and send booking reminders." }); return; }
   const params = GetBookingReminderParams.safeParse(req.params);
   const body = SendBookingReminderBody.strict().safeParse(req.body);
   if (!params.success || !body.success || body.data.approved !== true) {

@@ -5,7 +5,9 @@ description: Rules for presenting weekly Tally reporting data without unsupporte
 
 Only display metrics, planner names, and lead-level details that appear in an explicit weekly digest or can be verified from the connected source. Never fill missing history or follow-up details with representative records.
 
-Longer reporting ranges may aggregate only verified weekly records. When the requested range exceeds available history, state the number of verified weeks instead of extrapolating.
+Use calendar weekly, monthly, quarterly, or annual reporting windows. Long-term referral and booking trends use monthly, quarterly, or annual buckets over verified available history, independently of the selected KPI period. Mark incomplete periods and never extrapolate missing history.
+
+**Why:** The user wants longer-term patterns rather than weekly submission comparisons; constraining a trend to one selected week hides those patterns.
 
 Reporting dates must follow source activity in the Toronto timezone. Never carry an older digest's booking, partial-submission, or follow-up counts into a newer intake window; unknown counts are unavailable, not zero.
 
@@ -50,3 +52,9 @@ Treat a manual referral review choice as a submission-specific analytics correct
 **Why:** The user requested per-answer dropdown corrections separately from explicit broad rules for “online” and the Wealthy Barber podcast. A reviewer resolving one ambiguous answer does not establish how unrelated answers should be interpreted.
 
 **How to apply:** Preserve the source answer, make corrections reversible, and use the same corrected category throughout referral totals, trends, and booking-match comparisons. Expand automatic grouping only when the user explicitly supplies a general rule.
+
+Planner filtering must apply to the whole live dashboard. Intake cohorts use assignment first, then recorded preference; appointment-date booking totals use the actual attributed calendar planner.
+
+**Why:** The original selector changed only the planner chart/table and left headline and referral data unchanged. Intake ownership and meeting host can differ; treating them as identical would create misleading conversion claims.
+
+**How to apply:** Explain the two attribution rules in the UI. Keep full-history identity uniqueness checks before cohort filtering, so selecting one planner cannot turn a repeated email into a verified unique lead.

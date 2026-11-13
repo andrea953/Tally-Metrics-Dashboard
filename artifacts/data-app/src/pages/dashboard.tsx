@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useClerk } from "@clerk/react";
 import {
   useGetTallySummary, useGetTallyTrends, useGetTallyPlanners,
@@ -8,7 +8,8 @@ import {
 } from "@workspace/api-client-react";
 import { DarkModeToggle, PdfExportButton, SplitRefreshButton } from "@/components/dashboard-controls";
 import { KpiCards } from "@/components/kpis";
-import { TrendsChart, PlannerBarChart, ReferralSourceChart, ReferralSourceMatchChart, ReferralSourceTrendChart } from "@/components/charts";
+import { PlannerBarChart, ReferralSourceChart, ReferralSourceMatchTable, ReferralSourceTrendChart, BookingTrendChart } from "@/components/charts";
+import { TREND_INTERVALS, formatDateRange, type TrendInterval } from "@/components/chart-shared";
 import { ReferralSourceReviewCard } from "@/components/referral-source-review";
 import { PlannersTable } from "@/components/data-tables";
 import { DigestDetails } from "@/components/digest-details";
@@ -17,25 +18,36 @@ import { DATA_SOURCES } from "@/lib/constants";
 import { Link } from "wouter";
 import { ArrowRight, ClipboardList, LogOut } from "lucide-react";
 
+type Range = "week" | "month" | "quarter" | "year";
+type Planner = "all" | "Andrea" | "Jennifer" | "Vikki" | "Shay";
+const PLANNERS = ["Andrea", "Jennifer", "Vikki", "Shay"] as const;
+
 export default function Dashboard() {
   const { signOut } = useClerk();
   const [isDark, setIsDark] = useState(false);
-  const [plannerFilter, setPlannerFilter] = useState("all");
-  const [reportingRange, setReportingRange] = useState<
-    "week" | "4weeks" | "12weeks" | "all"
-  >("week");
+  const [plannerFilter, setPlannerFilter] = useState<Planner>("all");
+  const [reportingRange, setReportingRange] = useState<Range>("week");
+  const [period, setPeriod] = useState<string | undefined>(undefined);
+  const [trendInterval, setTrendInterval] = useState<TrendInterval>("month");
 
   const [refreshToken, setRefreshToken] = useState<string>();
   const refreshNow = useCallback(() => setRefreshToken(String(Date.now())), []);
-  const params = { range: reportingRange, ...(refreshToken ? { refresh: refreshToken } : {}) };
+  const params = {
+    range: reportingRange,
+    planner: plannerFilter,
+    ...(period ? { period } : {}),
+    ...(refreshToken ? { refresh: refreshToken } : {}),
+  };
+  const trendParams = { ...params, interval: trendInterval };
   const summaryQuery = useGetTallySummary(params, { query: { queryKey: getGetTallySummaryQueryKey(params), retry: false, staleTime: 30_000, refetchOnWindowFocus: true } });
-  const trendsQuery = useGetTallyTrends(params, { query: { queryKey: getGetTallyTrendsQueryKey(params), retry: false } });
+  const trendsQuery = useGetTallyTrends(trendParams, { query: { queryKey: getGetTallyTrendsQueryKey(trendParams), retry: false } });
   const plannersQuery = useGetTallyPlanners(params, { query: { queryKey: getGetTallyPlannersQueryKey(params), retry: false } });
   const archiveQuery = useGetTallyHistoricalDigest({ query: { queryKey: getGetTallyHistoricalDigestQueryKey(), retry: false } });
-  const liveUnavailable = summaryQuery.isError || trendsQuery.isError || plannersQuery.isError;
+  const plannerLabel = plannerFilter === "all" ? "all planners" : plannerFilter;
+  const reporting = summaryQuery.data?.reporting;
+  const liveUnavailable = summaryQuery.isError || plannersQuery.isError;
 
   const loading = summaryQuery.isLoading || summaryQuery.isFetching ||
-                  trendsQuery.isLoading || trendsQuery.isFetching ||
                   plannersQuery.isLoading || plannersQuery.isFetching;
 
   const maxUpdatedAt = Math.max(
@@ -53,22 +65,7 @@ export default function Dashboard() {
       })()
     : null;
 
-  // Derived filtered data
-  const trendsData = useMemo(() => {
-    if (!trendsQuery.data) return [];
-    return [...trendsQuery.data];
-  }, [trendsQuery.data]);
-
-  const plannersData = useMemo(() => {
-    if (!plannersQuery.data) return [];
-    if (plannerFilter === "all") return plannersQuery.data;
-    return plannersQuery.data.filter(p => p.planner === plannerFilter);
-  }, [plannersQuery.data, plannerFilter]);
-
-  const uniquePlanners = useMemo(() => {
-    if (!plannersQuery.data) return [];
-    return Array.from(new Set(plannersQuery.data.map(p => p.planner))).sort();
-  }, [plannersQuery.data]);
+  const plannersData = plannersQuery.data ?? [];
 
   return (
     <div className="min-h-screen bg-background px-4 py-5 text-foreground transition-colors duration-200 sm:px-6 sm:py-8">
@@ -78,8 +75,7 @@ export default function Dashboard() {
         <header className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <div className="min-w-0">
             <h1 className="text-[26px] font-bold tracking-tight sm:text-[32px]">Prospect Tracking</h1>
-            <p className="mt-1 text-[13px] text-muted-foreground sm:text-sm">Overview of automated weekly Tally intake and planner booking flow</p>
-            
+
             {DATA_SOURCES.length > 0 && (
               <div className="mt-3 flex min-w-0 flex-wrap items-center gap-1.5">
                 <span className="shrink-0 text-xs text-muted-foreground">Sources</span>
@@ -161,45 +157,53 @@ export default function Dashboard() {
         </header>
 
         {/* Filters Row */}
-        <div className="grid grid-cols-1 gap-3 print:hidden sm:max-w-[500px] sm:grid-cols-2">
-          <div className="min-w-0">
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Reporting window</label>
-            <select
-              value={reportingRange}
-              onChange={(event) =>
-                setReportingRange(
-                  event.target.value as
-                    | "week"
-                    | "4weeks"
-                    | "12weeks"
-                    | "all",
-                )
-              }
-              className="focus-ring min-h-11 w-full cursor-pointer rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-all"
-            >
-              <option value="week">Current week to date</option>
-              <option value="4weeks">Last 4 weeks (28 days)</option>
-              <option value="12weeks">Last 12 weeks (84 days)</option>
-              <option value="all">History since Aug 1, 2026</option>
-            </select>
-            {summaryQuery.data && !liveUnavailable && (
-              <p className="mt-1.5 text-[11px] text-muted-foreground">
-                {summaryQuery.data.periodLabel}
-              </p>
-            )}
+        <section aria-label="Report filters" className="print:hidden">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:max-w-[760px]">
+            <div className="min-w-0">
+              <label htmlFor="filter-range" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Reporting window</label>
+              <select id="filter-range" data-testid="select-range" value={reportingRange}
+                onChange={(e) => { setReportingRange(e.target.value as Range); setPeriod(undefined); }}
+                className="focus-ring min-h-11 w-full cursor-pointer rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground shadow-sm">
+                <option value="week">Weekly</option>
+                <option value="month">Monthly</option>
+                <option value="quarter">Quarterly</option>
+                <option value="year">Annually</option>
+              </select>
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="filter-period" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Period</label>
+              <select id="filter-period" data-testid="select-period"
+                value={period ?? reporting?.period ?? ""}
+                disabled={!reporting || reporting.periods.length === 0}
+                onChange={(e) => setPeriod(e.target.value || undefined)}
+                className="focus-ring min-h-11 w-full cursor-pointer rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground shadow-sm disabled:cursor-wait disabled:opacity-60">
+                {!reporting && <option value="">Loading periods…</option>}
+                {reporting?.periods.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+              </select>
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="filter-planner" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Planner</label>
+              <select id="filter-planner" data-testid="select-planner" value={plannerFilter}
+                onChange={(e) => setPlannerFilter(e.target.value as Planner)}
+                className="focus-ring min-h-11 w-full cursor-pointer rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground shadow-sm">
+                <option value="all">All planners</option>
+                {PLANNERS.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </div>
           </div>
-          <div className="min-w-0">
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Planner</label>
-            <select 
-              value={plannerFilter} 
-              onChange={(e) => setPlannerFilter(e.target.value)}
-              className="focus-ring min-h-11 w-full cursor-pointer rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-all"
-            >
-              <option value="all">All Planners</option>
-              {uniquePlanners.map(p => <option key={p} value={p}>{p}</option>)}
-            </select>
-          </div>
-        </div>
+          {reporting && !liveUnavailable && (
+            <p className="mt-2 text-xs text-muted-foreground" data-testid="text-reporting-window">
+              <span className="font-semibold text-foreground">{formatDateRange(reporting.startDate, reporting.endDate)}</span>
+              {reporting.partial && <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-900/50 dark:text-amber-100">Partial period</span>}
+              <span> · verified coverage {formatDateRange(reporting.coverageStart, reporting.coverageEnd)}</span>
+            </p>
+          )}
+          {plannerFilter !== "all" && (
+            <p className="mt-1 max-w-3xl text-xs text-muted-foreground" data-testid="text-planner-filter-explainer">
+              Showing {plannerFilter}: submissions count by intake assignment first, falling back to the client's recorded preference when unassigned. Client-selected counts describe preferences within this cohort, not every submission naming this planner. Bookings count by the actual calendar host.
+            </p>
+          )}
+        </section>
 
         {liveUnavailable ? (
           <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
@@ -217,6 +221,7 @@ export default function Dashboard() {
             loading={loading}
             isDark={isDark}
             periodLabel={summaryQuery.data?.periodLabel}
+            plannerLabel={plannerLabel}
           />
           <DigestDetails data={summaryQuery.data} loading={loading} />
         </div>
@@ -224,23 +229,53 @@ export default function Dashboard() {
           data={summaryQuery.data?.referralSourceReview ?? null}
           loading={loading}
           periodLabel={summaryQuery.data?.periodLabel}
+          plannerLabel={plannerLabel}
         />
-        <ReferralSourceMatchChart
+        <ReferralSourceMatchTable
           data={summaryQuery.data?.referralSourceMatches ?? null}
           loading={loading}
           isDark={isDark}
           periodLabel={summaryQuery.data?.periodLabel}
+          plannerLabel={plannerLabel}
           matchingDetail={summaryQuery.data?.matching?.detail}
         />
-        <ReferralSourceTrendChart
-          data={summaryQuery.data?.referralSourceTrends ?? null}
-          loading={loading}
-          isDark={isDark}
-        />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
-          <TrendsChart data={trendsData} loading={loading} isDark={isDark} />
-        </div>
+        <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
+
+        <section aria-labelledby="trends-heading" className="space-y-3 rounded-2xl border border-border bg-muted/30 p-3 sm:p-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h2 id="trends-heading" className="text-lg font-bold tracking-tight">Trends across verified history</h2>
+              <p className="text-xs text-muted-foreground">Since Aug 1, 2026 · {plannerLabel} · not affected by the reporting window above</p>
+            </div>
+            <div className="flex rounded-lg border border-border bg-card p-0.5" role="group" aria-label="Trend interval">
+              {TREND_INTERVALS.map((i) => (
+                <button key={i.value} type="button" aria-pressed={trendInterval === i.value} onClick={() => setTrendInterval(i.value)}
+                  data-testid={`button-trend-interval-${i.value}`}
+                  className={`focus-ring min-h-9 rounded-md px-3 text-xs font-semibold transition-colors ${trendInterval === i.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                  {i.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <BookingTrendChart
+              data={trendsQuery.data}
+              loading={trendsQuery.isLoading || trendsQuery.isFetching}
+              error={trendsQuery.isError}
+              isDark={isDark}
+              interval={trendInterval}
+              plannerLabel={plannerLabel}
+              onRetry={() => void trendsQuery.refetch()}
+            />
+            <ReferralSourceTrendChart
+              data={summaryQuery.data?.referralSourceTrends ?? null}
+              loading={loading}
+              isDark={isDark}
+              interval={trendInterval}
+              plannerLabel={plannerLabel}
+            />
+          </div>
+        </section>
         <PlannersTable data={plannersData} loading={loading} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
         </>
         )}

@@ -12,6 +12,7 @@ import type { ReferralSourceMatchMetric } from './referralSourceMatchMetric';
 import type { ReferralSourceMetric } from './referralSourceMetric';
 import type { ReferralSourceReview } from './referralSourceReview';
 import type { ReferralSourceTrends } from './referralSourceTrends';
+import type { ReportingContext } from './reportingContext';
 import type { SubmissionMatching } from './submissionMatching';
 import type { TallySummaryCalendarSourceStatus } from './tallySummaryCalendarSourceStatus';
 import type { TallySummaryComparisons } from './tallySummaryComparisons';
@@ -19,6 +20,7 @@ import type { TallySummarySourceStatus } from './tallySummarySourceStatus';
 import type { TallySummarySubmissionSourceStatus } from './tallySummarySubmissionSourceStatus';
 
 export interface TallySummary {
+  reporting: ReportingContext;
   periodLabel: string;
   generatedAt: Date;
   sourceStatus: TallySummarySourceStatus;
@@ -78,7 +80,7 @@ export interface TallySummary {
   referralSourceMatches: ReferralSourceMatchMetric[] | null;
   /** Latest mixed or uncategorized referral answers for signed-in team review; null when full Tally history is unavailable. */
   referralSourceReview: ReferralSourceReview | null;
-  /** Weekly and monthly rule-based source counts for distinct submissions in the selected window; null when full Tally history is unavailable. */
+  /** Referral composition across available source history, filtered by planner; independent of the selected KPI reporting period. */
   referralSourceTrends: ReferralSourceTrends | null;
   preferenceBreakdown: PreferenceMetric[];
   historicalDigest: HistoricalDigest | null;

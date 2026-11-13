@@ -614,7 +614,7 @@ export const getGetTallyTrendsUrl = (params?: GetTallyTrendsParams,) => {
 }
 
 /**
- * @summary Get weekly Tally check trends
+ * @summary Get prospect booking trends across available history
  */
 export const getTallyTrends = async (params?: GetTallyTrendsParams, options?: Parameters<typeof customFetch>[1]): Promise<TallyTrend[]> => {
 
@@ -685,7 +685,7 @@ export function useGetTallyTrends<TData = Awaited<ReturnType<typeof getTallyTren
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Get weekly Tally check trends
+ * @summary Get prospect booking trends across available history
  */
 
 export function useGetTallyTrends<TData = Awaited<ReturnType<typeof getTallyTrends>>, TError = ErrorType<LiveSourceError>>(

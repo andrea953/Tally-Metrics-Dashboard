@@ -8,6 +8,7 @@
 import type { ReferralSourceMetric } from './referralSourceMetric';
 
 export interface ReferralSourcePeriod {
+  partial: boolean;
   period: string;
   startDate: Date;
   endDate: Date;

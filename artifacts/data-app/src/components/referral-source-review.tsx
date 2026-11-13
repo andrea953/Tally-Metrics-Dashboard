@@ -9,10 +9,12 @@ export function ReferralSourceReviewCard({
   data,
   loading,
   periodLabel,
+  plannerLabel = "all planners",
 }: {
   data: ReferralSourceReview | null;
   loading: boolean;
   periodLabel?: string;
+  plannerLabel?: string;
 }) {
   const [savedMessage, setSavedMessage] = useState("");
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -29,7 +31,7 @@ export function ReferralSourceReviewCard({
             <span className="min-w-0">
               <span className="block text-sm font-semibold">Referral answers to review</span>
               <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={periodLabel}>
-                {periodLabel ?? "Selected reporting window"} · all planners
+                {periodLabel ?? "Selected reporting window"} · {plannerLabel}
               </span>
             </span>
             <span className="flex shrink-0 items-center gap-2">

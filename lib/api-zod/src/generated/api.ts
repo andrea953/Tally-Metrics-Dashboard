@@ -126,9 +126,14 @@ export const HealthCheckResponse = zod.object({
  * @summary Get the latest Tally check summary
  */
 export const getTallySummaryQueryRangeDefault = `week`;
+export const getTallySummaryQueryPlannerDefault = `all`;
+export const getTallySummaryQueryPeriodRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
 
 export const GetTallySummaryQueryParams = zod.object({
-  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallySummaryQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
+  "range": zod.enum(['week', 'month', 'quarter', 'year', '4weeks', '12weeks', 'all']).default(getTallySummaryQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
+  "planner": zod.enum(['all', 'Andrea', 'Jennifer', 'Vikki', 'Shay']).default(getTallySummaryQueryPlannerDefault),
+  "period": zod.coerce.string().regex(getTallySummaryQueryPeriodRegExp).optional().describe('A date identifying a calendar period. Defaults to the current period.'),
   "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
 
@@ -162,9 +167,27 @@ export const getTallySummaryResponseReferralSourceTrendsOneWeeklyItemSourcesItem
 
 export const getTallySummaryResponseReferralSourceTrendsOneMonthlyItemSourcesItemSubmissionsMin = 0;
 
+export const getTallySummaryResponseReferralSourceTrendsOneQuarterlyItemSourcesItemSubmissionsMin = 0;
+
+export const getTallySummaryResponseReferralSourceTrendsOneAnnualItemSourcesItemSubmissionsMin = 0;
+
 
 
 export const GetTallySummaryResponse = zod.object({
+  "reporting": zod.object({
+  "range": zod.string(),
+  "planner": zod.string(),
+  "period": zod.string(),
+  "startDate": zod.string(),
+  "endDate": zod.string(),
+  "partial": zod.boolean(),
+  "coverageStart": zod.string(),
+  "coverageEnd": zod.string(),
+  "periods": zod.array(zod.object({
+  "value": zod.string(),
+  "label": zod.string()
+}))
+}),
   "periodLabel": zod.string(),
   "generatedAt": zod.coerce.date(),
   "sourceStatus": zod.enum(['live']),
@@ -249,6 +272,7 @@ export const GetTallySummaryResponse = zod.object({
 }),zod.null()]).describe('Latest mixed or uncategorized referral answers for signed-in team review; null when full Tally history is unavailable.'),
   "referralSourceTrends": zod.union([zod.object({
   "weekly": zod.array(zod.object({
+  "partial": zod.boolean(),
   "period": zod.string(),
   "startDate": zod.coerce.date(),
   "endDate": zod.coerce.date(),
@@ -258,6 +282,7 @@ export const GetTallySummaryResponse = zod.object({
 }))
 })),
   "monthly": zod.array(zod.object({
+  "partial": zod.boolean(),
   "period": zod.string(),
   "startDate": zod.coerce.date(),
   "endDate": zod.coerce.date(),
@@ -265,8 +290,28 @@ export const GetTallySummaryResponse = zod.object({
   "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Multiple sources', 'Needs review', 'Other', 'Not specified']),
   "submissions": zod.int().min(getTallySummaryResponseReferralSourceTrendsOneMonthlyItemSourcesItemSubmissionsMin)
 }))
+})),
+  "quarterly": zod.array(zod.object({
+  "partial": zod.boolean(),
+  "period": zod.string(),
+  "startDate": zod.coerce.date(),
+  "endDate": zod.coerce.date(),
+  "sources": zod.array(zod.object({
+  "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Multiple sources', 'Needs review', 'Other', 'Not specified']),
+  "submissions": zod.int().min(getTallySummaryResponseReferralSourceTrendsOneQuarterlyItemSourcesItemSubmissionsMin)
 }))
-}),zod.null()]).describe('Weekly and monthly rule-based source counts for distinct submissions in the selected window; null when full Tally history is unavailable.'),
+})),
+  "annual": zod.array(zod.object({
+  "partial": zod.boolean(),
+  "period": zod.string(),
+  "startDate": zod.coerce.date(),
+  "endDate": zod.coerce.date(),
+  "sources": zod.array(zod.object({
+  "category": zod.enum(['AOP.ca', 'Reddit', 'Facebook (forum)', 'Referral', 'Google search/internet search', 'AI', 'Media', 'FPAC', 'Other website redirect', 'Multiple sources', 'Needs review', 'Other', 'Not specified']),
+  "submissions": zod.int().min(getTallySummaryResponseReferralSourceTrendsOneAnnualItemSourcesItemSubmissionsMin)
+}))
+}))
+}),zod.null()]).describe('Referral composition across available source history, filtered by planner; independent of the selected KPI reporting period.'),
   "preferenceBreakdown": zod.array(zod.object({
   "preference": zod.string(),
   "leads": zod.int().nullable(),
@@ -310,17 +355,27 @@ export const GetTallySummaryResponse = zod.object({
 
 
 /**
- * @summary Get weekly Tally check trends
+ * @summary Get prospect booking trends across available history
  */
 export const getTallyTrendsQueryRangeDefault = `week`;
+export const getTallyTrendsQueryPlannerDefault = `all`;
+export const getTallyTrendsQueryPeriodRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getTallyTrendsQueryIntervalDefault = `month`;
 
 export const GetTallyTrendsQueryParams = zod.object({
-  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyTrendsQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
+  "range": zod.enum(['week', 'month', 'quarter', 'year', '4weeks', '12weeks', 'all']).default(getTallyTrendsQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
+  "planner": zod.enum(['all', 'Andrea', 'Jennifer', 'Vikki', 'Shay']).default(getTallyTrendsQueryPlannerDefault),
+  "period": zod.coerce.string().regex(getTallyTrendsQueryPeriodRegExp).optional().describe('A date identifying a calendar period. Defaults to the current period.'),
+  "interval": zod.enum(['month', 'quarter', 'year']).default(getTallyTrendsQueryIntervalDefault),
   "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
 
 export const GetTallyTrendsResponseItem = zod.object({
   "week": zod.string(),
+  "period": zod.string(),
+  "startDate": zod.string(),
+  "endDate": zod.string(),
+  "partial": zod.boolean(),
   "submissions": zod.int(),
   "calendarConversions": zod.int().nullable(),
   "assignedBookings": zod.int().nullable()
@@ -332,9 +387,14 @@ export const GetTallyTrendsResponse = zod.array(GetTallyTrendsResponseItem)
  * @summary Get planner assignment and booking breakdown
  */
 export const getTallyPlannersQueryRangeDefault = `week`;
+export const getTallyPlannersQueryPlannerDefault = `all`;
+export const getTallyPlannersQueryPeriodRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
 
 export const GetTallyPlannersQueryParams = zod.object({
-  "range": zod.enum(['week', '4weeks', '12weeks', 'all']).default(getTallyPlannersQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
+  "range": zod.enum(['week', 'month', 'quarter', 'year', '4weeks', '12weeks', 'all']).default(getTallyPlannersQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
+  "planner": zod.enum(['all', 'Andrea', 'Jennifer', 'Vikki', 'Shay']).default(getTallyPlannersQueryPlannerDefault),
+  "period": zod.coerce.string().regex(getTallyPlannersQueryPeriodRegExp).optional().describe('A date identifying a calendar period. Defaults to the current period.'),
   "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
 
