@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, type ReactNode } from "react";
 import { useClerk } from "@clerk/react";
 import {
   useGetTallySummary, useGetTallyTrends, useGetTallyPlanners,
@@ -22,6 +22,26 @@ import { ArrowRight, ClipboardList, LogOut } from "lucide-react";
 type Range = "week" | "month" | "quarter" | "year";
 type Planner = "all" | "Andrea" | "Jennifer" | "Vikki" | "Shay";
 const PLANNERS = ["Andrea", "Jennifer", "Vikki", "Shay"] as const;
+const SECTIONS = [
+  { id: "overview", label: "Overview" },
+  { id: "referrals", label: "Referral sources" },
+  { id: "planners", label: "Planners" },
+  { id: "adhoc", label: "Ad hoc requests" },
+  { id: "trends", label: "Trends" },
+  { id: "reference", label: "Historical reference" },
+] as const;
+
+function DashSection({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`dashboard-${id}-heading`} className="scroll-mt-4 space-y-3 sm:space-y-4">
+      <div className="border-b border-border pb-2">
+        <h2 id={`dashboard-${id}-heading`} className="text-lg font-bold tracking-tight">{title}</h2>
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
 
 export default function Dashboard() {
   const { signOut } = useClerk();
@@ -158,8 +178,8 @@ export default function Dashboard() {
         </header>
 
         {/* Filters Row */}
-        <section aria-label="Report filters" className="print:hidden">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:max-w-[760px]">
+        <section aria-label="Report filters" className="rounded-2xl border border-border bg-card/70 p-3 shadow-sm print:hidden sm:p-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:max-w-[820px]">
             <div className="min-w-0">
               <label htmlFor="filter-range" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Reporting window</label>
               <select id="filter-range" data-testid="select-range" value={reportingRange}
@@ -206,6 +226,18 @@ export default function Dashboard() {
           )}
         </section>
 
+        {!liveUnavailable && (
+          <nav aria-label="Dashboard sections" className="-mx-1 overflow-x-auto print:hidden">
+            <ul className="flex min-w-max gap-1 px-1 text-xs font-semibold">
+              {SECTIONS.map((s) => (
+                <li key={s.id}>
+                  <a href={`#${s.id}`} className="focus-ring inline-flex min-h-9 items-center rounded-full border border-border bg-card px-3 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">{s.label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
         {liveUnavailable ? (
           <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
             <h2 className="font-semibold">Live reporting unavailable</h2>
@@ -214,9 +246,11 @@ export default function Dashboard() {
           </div>
         ) : (
         <>
-        <KpiCards data={summaryQuery.data} loading={loading} />
+        <DashSection id="overview" title="Overview" description={`Headline counts for the selected window · ${plannerLabel}`}>
+          <KpiCards data={summaryQuery.data} loading={loading} />
+        </DashSection>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <DashSection id="referrals" title="Referral sources" description="Where prospects heard about Modern Cents, and their observed submission-to-meeting matches">
           <ReferralSourceChart
             data={summaryQuery.data?.referralSources ?? null}
             loading={loading}
@@ -224,31 +258,39 @@ export default function Dashboard() {
             periodLabel={summaryQuery.data?.periodLabel}
             plannerLabel={plannerLabel}
           />
-          <DigestDetails data={summaryQuery.data} loading={loading} />
-        </div>
-        <ReferralSourceReviewCard
-          data={summaryQuery.data?.referralSourceReview ?? null}
-          loading={loading}
-          periodLabel={summaryQuery.data?.periodLabel}
-          plannerLabel={plannerLabel}
-        />
-        <ReferralSourceMatchTable
-          data={summaryQuery.data?.referralSourceMatches ?? null}
-          loading={loading}
-          isDark={isDark}
-          periodLabel={summaryQuery.data?.periodLabel}
-          plannerLabel={plannerLabel}
-          matchingDetail={summaryQuery.data?.matching?.detail}
-        />
-        <AdHocTrackerCard
-          data={summaryQuery.data?.adHocTracker}
-          loading={loading}
-          periodLabel={summaryQuery.data?.periodLabel}
-          plannerLabel={plannerLabel}
-        />
-        <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
+          <ReferralSourceMatchTable
+            data={summaryQuery.data?.referralSourceMatches ?? null}
+            loading={loading}
+            isDark={isDark}
+            periodLabel={summaryQuery.data?.periodLabel}
+            plannerLabel={plannerLabel}
+            matchingDetail={summaryQuery.data?.matching?.detail}
+          />
+          <ReferralSourceReviewCard
+            data={summaryQuery.data?.referralSourceReview ?? null}
+            loading={loading}
+            periodLabel={summaryQuery.data?.periodLabel}
+            plannerLabel={plannerLabel}
+          />
+        </DashSection>
 
-        <section aria-labelledby="trends-heading" className="space-y-3 rounded-2xl border border-border bg-muted/30 p-3 sm:p-4">
+        <DashSection id="planners" title="Planners" description="Client-selected preferences, intake assignments and recognized bookings by planner">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
+            <DigestDetails data={summaryQuery.data} loading={loading} />
+          </div>
+          <PlannersTable data={plannersData} loading={loading} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
+        </DashSection>
+
+        <DashSection id="adhoc" title="Ad hoc requests" description="Ad hoc advice requests and bookings, tracked separately from complimentary consultations">
+          <AdHocTrackerCard
+            data={summaryQuery.data?.adHocTracker}
+            loading={loading}
+            periodLabel={summaryQuery.data?.periodLabel}
+            plannerLabel={plannerLabel}
+          />
+        </DashSection>
+        <section aria-labelledby="trends-heading" id="trends" className="scroll-mt-4 space-y-3 rounded-2xl border border-border bg-muted/30 p-3 sm:p-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
               <h2 id="trends-heading" className="text-lg font-bold tracking-tight">Trends across verified history</h2>
@@ -283,12 +325,12 @@ export default function Dashboard() {
             />
           </div>
         </section>
-        <PlannersTable data={plannersData} loading={loading} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
         </>
         )}
 
+        <div id="reference" className="scroll-mt-4">
         <details className="rounded-xl border border-border bg-card">
-          <summary className="cursor-pointer p-4 text-sm font-medium">
+          <summary className="focus-ring cursor-pointer rounded-xl p-4 text-sm font-medium text-muted-foreground hover:text-foreground">
             Historical reference · Sep 7–14, 2026 · not used for live metrics
           </summary>
           <div className="px-4 pb-4">
@@ -297,6 +339,7 @@ export default function Dashboard() {
               : <HistoricalDigestCard data={archiveQuery.data} currentPeriod={liveUnavailable ? "" : summaryQuery.data?.periodLabel ?? ""} />}
           </div>
         </details>
+        </div>
 
       </div>
     </div>
