@@ -68,7 +68,13 @@ test("counts one selected source category per unique submission", () => {
     record("one", "Google"),
     record("two", "Google"),
     record("three", ""),
-    { id: "four", answers: [{ question: "Email", answer: "private@example.invalid" }] },
+    {
+      id: "four",
+      answers: [
+        { question: "Referral source", answer: "an unclassified venue" },
+        { question: "Email", answer: "private@example.invalid" },
+      ],
+    },
   ]);
   assert.deepEqual(result, [
     { category: "Personal referral", submissions: 1 },
