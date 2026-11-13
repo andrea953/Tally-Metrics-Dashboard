@@ -8,6 +8,7 @@
 import type { CalendarDiagnostics } from './calendarDiagnostics';
 import type { HistoricalDigest } from './historicalDigest';
 import type { PreferenceMetric } from './preferenceMetric';
+import type { ReferralSourceMetric } from './referralSourceMetric';
 import type { SubmissionMatching } from './submissionMatching';
 import type { TallySummaryCalendarSourceStatus } from './tallySummaryCalendarSourceStatus';
 import type { TallySummaryComparisons } from './tallySummaryComparisons';
@@ -63,6 +64,8 @@ export interface TallySummary {
   coverage: string;
   matching: SubmissionMatching | null;
   themes: string[];
+  /** Rule-based broad categories derived from the exact Referral source Tally field; null when full Tally history is unavailable. */
+  referralSources: ReferralSourceMetric[] | null;
   preferenceBreakdown: PreferenceMetric[];
   historicalDigest: HistoricalDigest | null;
   comparisons?: TallySummaryComparisons;

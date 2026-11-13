@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { matchSubmissions, normalizeClientEmail, type TallySubmission } from "./tally-matching";
+import {
+  matchSubmissionBookings,
+  matchSubmissions,
+  normalizeClientEmail,
+  type TallySubmission,
+} from "./tally-matching";
 import { parseSubmissionFields } from "./tally-slack";
 import { summarizeCalendarEvents, type SourcedCalendarEvent } from "./tally-calendar";
 
@@ -113,4 +118,32 @@ test("only selected submission cohorts enter the observed match rate", () => {
   assert.equal(match([lead, other]).eligibleSubmissions, 1);
   const before = { ...lead, id: "before", weekStart: "2026-09-28", email: "before@example.invalid" };
   assert.equal(match([lead, before]).eligibleSubmissions, 1);
+});
+
+test("returns only the earliest verified meeting after a uniquely identified submission", () => {
+  const later = appointment({
+    id: "later", iCalUID: "later",
+    start: { dateTime: "2026-10-27T14:00:00Z" },
+  });
+  const results = matchSubmissionBookings([lead], [later, appointment()]);
+  assert.deepEqual(results.get(lead.id), {
+    bookingStatus: "verified_booked",
+    meetingAt: "2026-10-20T14:00:00.000Z",
+    meetingPlanner: "Andrea",
+  });
+  const serialized = JSON.stringify([...results.values()]);
+  for (const privateValue of ["client@", "appointment-1", "shared-1", "Complimentary Consultation"]) {
+    assert(!serialized.includes(privateValue));
+  }
+});
+
+test("uses neutral statuses for missing, repeated, unmatched, and unavailable identities", () => {
+  const missing = { ...lead, id: "missing", email: null };
+  const duplicate = { ...lead, id: "duplicate" };
+  const results = matchSubmissionBookings([lead, duplicate, missing], []);
+  assert.equal(results.get(lead.id)?.bookingStatus, "not_verifiable");
+  assert.equal(results.get(duplicate.id)?.bookingStatus, "not_verifiable");
+  assert.equal(results.get(missing.id)?.bookingStatus, "not_verifiable");
+  assert.equal(matchSubmissionBookings([lead], [])?.get(lead.id)?.bookingStatus, "no_verified_match");
+  assert.equal(matchSubmissionBookings([lead])?.get(lead.id)?.bookingStatus, "calendar_unavailable");
 });

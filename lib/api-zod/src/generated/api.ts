@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * Requires a signed-in user with a verified email at the approved team domain. The list returns summary fields only; answer details are returned by the single-submission endpoint.
+ * Requires a signed-in user with a verified email at the approved team domain. The list returns summary fields and verified calendar-match status only; answer details are returned by the single-submission endpoint.
  * @summary List Tally submissions for approved team members
  */
 export const getTallySubmissionsQueryPageDefault = 1;
@@ -36,7 +36,10 @@ export const GetTallySubmissionsResponse = zod.object({
   "submittedAt": zod.coerce.date(),
   "completed": zod.boolean(),
   "preference": zod.string(),
-  "assignment": zod.string()
+  "assignment": zod.string(),
+  "bookingStatus": zod.enum(['verified_booked', 'no_verified_match', 'not_verifiable', 'calendar_unavailable', 'partial_submission']).describe('A confirmed email-based calendar association, or a neutral status when one cannot be established.'),
+  "meetingAt": zod.coerce.date().nullable(),
+  "meetingPlanner": zod.string().nullable()
 })),
   "total": zod.int().min(getTallySubmissionsResponseTotalMin),
   "page": zod.int().min(1),
@@ -67,7 +70,10 @@ export const GetTallySubmissionResponse = zod.object({
   "submittedAt": zod.coerce.date(),
   "completed": zod.boolean(),
   "preference": zod.string(),
-  "assignment": zod.string()
+  "assignment": zod.string(),
+  "bookingStatus": zod.enum(['verified_booked', 'no_verified_match', 'not_verifiable', 'calendar_unavailable', 'partial_submission']).describe('A confirmed email-based calendar association, or a neutral status when one cannot be established.'),
+  "meetingAt": zod.coerce.date().nullable(),
+  "meetingPlanner": zod.string().nullable()
 }).and(zod.object({
   "answers": zod.array(zod.object({
   "question": zod.string(),
@@ -134,6 +140,8 @@ export const getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleItemCou
 
 export const getTallySummaryResponseCalendarDiagnosticsOneExcludedByTitleUnattributedItemCountMin = 0;
 
+export const getTallySummaryResponseReferralSourcesOneItemSubmissionsMin = 0;
+
 
 
 export const GetTallySummaryResponse = zod.object({
@@ -183,6 +191,10 @@ export const GetTallySummaryResponse = zod.object({
   "detail": zod.string()
 }),zod.null()]),
   "themes": zod.array(zod.string()),
+  "referralSources": zod.union([zod.array(zod.object({
+  "category": zod.enum(['Personal referral', 'Professional referral', 'Existing client', 'Online search', 'Social media', 'Website / online content', 'Podcast / media', 'Event / webinar', 'Multiple sources', 'Referral (unspecified)', 'Other', 'Not specified']),
+  "submissions": zod.int().min(getTallySummaryResponseReferralSourcesOneItemSubmissionsMin)
+})),zod.null()]).describe('Rule-based broad categories derived from the exact Referral source Tally field; null when full Tally history is unavailable.'),
   "preferenceBreakdown": zod.array(zod.object({
   "preference": zod.string(),
   "leads": zod.int().nullable(),

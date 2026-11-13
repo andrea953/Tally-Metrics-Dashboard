@@ -14,6 +14,20 @@ export interface TallySubmissionAnswer {
   answer: string;
 }
 
+/**
+ * A confirmed email-based calendar association, or a neutral status when one cannot be established.
+ */
+export type TallySubmissionSummaryBookingStatus = typeof TallySubmissionSummaryBookingStatus[keyof typeof TallySubmissionSummaryBookingStatus];
+
+
+export const TallySubmissionSummaryBookingStatus = {
+  verified_booked: 'verified_booked',
+  no_verified_match: 'no_verified_match',
+  not_verifiable: 'not_verifiable',
+  calendar_unavailable: 'calendar_unavailable',
+  partial_submission: 'partial_submission',
+} as const;
+
 export interface TallySubmissionSummary {
   /** @maxLength 100 */
   id: string;
@@ -21,6 +35,12 @@ export interface TallySubmissionSummary {
   completed: boolean;
   preference: string;
   assignment: string;
+  /** A confirmed email-based calendar association, or a neutral status when one cannot be established. */
+  bookingStatus: TallySubmissionSummaryBookingStatus;
+  /** @nullable */
+  meetingAt: string | null;
+  /** @nullable */
+  meetingPlanner: string | null;
 }
 
 export interface TallySubmissionsPage {
@@ -121,6 +141,30 @@ export interface SubmissionMatching {
   detail: string;
 }
 
+export type ReferralSourceMetricCategory = typeof ReferralSourceMetricCategory[keyof typeof ReferralSourceMetricCategory];
+
+
+export const ReferralSourceMetricCategory = {
+  Personal_referral: 'Personal referral',
+  Professional_referral: 'Professional referral',
+  Existing_client: 'Existing client',
+  Online_search: 'Online search',
+  Social_media: 'Social media',
+  'Website_/_online_content': 'Website / online content',
+  'Podcast_/_media': 'Podcast / media',
+  'Event_/_webinar': 'Event / webinar',
+  Multiple_sources: 'Multiple sources',
+  'Referral_(unspecified)': 'Referral (unspecified)',
+  Other: 'Other',
+  Not_specified: 'Not specified',
+} as const;
+
+export interface ReferralSourceMetric {
+  category: ReferralSourceMetricCategory;
+  /** @minimum 0 */
+  submissions: number;
+}
+
 export interface PreferenceMetric {
   preference: string;
   /** @nullable */
@@ -214,6 +258,8 @@ export interface TallySummary {
   coverage: string;
   matching: SubmissionMatching | null;
   themes: string[];
+  /** Rule-based broad categories derived from the exact Referral source Tally field; null when full Tally history is unavailable. */
+  referralSources: ReferralSourceMetric[] | null;
   preferenceBreakdown: PreferenceMetric[];
   historicalDigest: HistoricalDigest | null;
   comparisons?: TallySummaryComparisons;

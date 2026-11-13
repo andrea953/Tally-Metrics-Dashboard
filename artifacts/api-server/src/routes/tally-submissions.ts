@@ -1,4 +1,4 @@
-import { Router, type IRouter, type Response } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
 import {
   GetTallySubmissionParams,
   GetTallySubmissionResponse,
@@ -6,6 +6,9 @@ import {
   GetTallySubmissionsResponse,
 } from "@workspace/api-zod";
 import { getTallySourceHistory } from "../lib/tally-source";
+import { addDays, torontoDate } from "../lib/tally-slack";
+import { getTallyCalendarHistory } from "../lib/tally-calendar";
+import { matchSubmissionBookings, type SubmissionBooking } from "../lib/tally-matching";
 import { requireTeamMember } from "../middlewares/require-team-member";
 
 const router: IRouter = Router();
@@ -15,6 +18,31 @@ const PAGE_SIZE = 25;
 function privateResponse(res: Response): void {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Vary", "Cookie");
+}
+
+async function getBookingMatches(req: Request, history: Awaited<ReturnType<typeof getTallySourceHistory>>) {
+  let calendarRecords;
+  try {
+    const observationEnd = addDays(torontoDate(new Date().toISOString()), 90);
+    calendarRecords = (await getTallyCalendarHistory(observationEnd)).records;
+  } catch (error) {
+    req.log.warn({ err: error }, "Google Calendar consultation sync failed; submission booking statuses unavailable");
+  }
+  return matchSubmissionBookings(history.submissions, calendarRecords);
+}
+
+function bookingForRecord(
+  record: Awaited<ReturnType<typeof getTallySourceHistory>>["records"][number],
+  matches: Map<string, SubmissionBooking>,
+): SubmissionBooking {
+  if (!record.completed) {
+    return { bookingStatus: "partial_submission", meetingAt: null, meetingPlanner: null };
+  }
+  return matches.get(record.id) ?? {
+    bookingStatus: "not_verifiable",
+    meetingAt: null,
+    meetingPlanner: null,
+  };
 }
 
 router.get(
@@ -29,6 +57,7 @@ router.get(
 
     try {
       const history = await getTallySourceHistory();
+      const bookingMatches = await getBookingMatches(req, history);
       const filtered = history.records
         .filter((record) =>
           parsed.data.status === "all" ||
@@ -42,6 +71,7 @@ router.get(
         completed: record.completed,
         preference: record.preference,
         assignment: record.assignment,
+        ...bookingForRecord(record, bookingMatches),
       }));
 
       res.json(GetTallySubmissionsResponse.parse({
@@ -77,12 +107,14 @@ router.get(
         return;
       }
 
+      const bookingMatches = await getBookingMatches(req, history);
       res.json(GetTallySubmissionResponse.parse({
         id: record.id,
         submittedAt: record.submittedAt,
         completed: record.completed,
         preference: record.preference,
         assignment: record.assignment,
+        ...bookingForRecord(record, bookingMatches),
         answers: record.answers,
       }));
     } catch (error) {

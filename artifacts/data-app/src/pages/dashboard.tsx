@@ -2,14 +2,14 @@ import { useState, useMemo, useCallback } from "react";
 import { useClerk } from "@clerk/react";
 import {
   useGetTallySummary, useGetTallyTrends, useGetTallyPlanners,
-  useGetTallyFollowUps, useGetTallyHistoricalDigest,
+  useGetTallyHistoricalDigest,
   getGetTallySummaryQueryKey, getGetTallyTrendsQueryKey,
   getGetTallyPlannersQueryKey, getGetTallyHistoricalDigestQueryKey,
 } from "@workspace/api-client-react";
 import { DarkModeToggle, PdfExportButton, SplitRefreshButton } from "@/components/dashboard-controls";
 import { KpiCards } from "@/components/kpis";
-import { TrendsChart, PlannerBarChart } from "@/components/charts";
-import { PlannersTable, FollowUpsTable } from "@/components/data-tables";
+import { TrendsChart, PlannerBarChart, ReferralSourceChart } from "@/components/charts";
+import { PlannersTable } from "@/components/data-tables";
 import { DigestDetails } from "@/components/digest-details";
 import { HistoricalDigestCard } from "@/components/historical-digest";
 import { DATA_SOURCES } from "@/lib/constants";
@@ -30,20 +30,17 @@ export default function Dashboard() {
   const summaryQuery = useGetTallySummary(params, { query: { queryKey: getGetTallySummaryQueryKey(params), retry: false } });
   const trendsQuery = useGetTallyTrends(params, { query: { queryKey: getGetTallyTrendsQueryKey(params), retry: false } });
   const plannersQuery = useGetTallyPlanners(params, { query: { queryKey: getGetTallyPlannersQueryKey(params), retry: false } });
-  const followUpsQuery = useGetTallyFollowUps();
   const archiveQuery = useGetTallyHistoricalDigest({ query: { queryKey: getGetTallyHistoricalDigestQueryKey(), retry: false } });
   const liveUnavailable = summaryQuery.isError || trendsQuery.isError || plannersQuery.isError;
 
   const loading = summaryQuery.isLoading || summaryQuery.isFetching ||
                   trendsQuery.isLoading || trendsQuery.isFetching ||
-                  plannersQuery.isLoading || plannersQuery.isFetching ||
-                  followUpsQuery.isLoading || followUpsQuery.isFetching;
+                  plannersQuery.isLoading || plannersQuery.isFetching;
 
   const maxUpdatedAt = Math.max(
     summaryQuery.dataUpdatedAt || 0,
     trendsQuery.dataUpdatedAt || 0,
-    plannersQuery.dataUpdatedAt || 0,
-    followUpsQuery.dataUpdatedAt || 0
+    plannersQuery.dataUpdatedAt || 0
   );
 
   const lastRefreshed = maxUpdatedAt > 0
@@ -67,34 +64,28 @@ export default function Dashboard() {
     return plannersQuery.data.filter(p => p.planner === plannerFilter);
   }, [plannersQuery.data, plannerFilter]);
 
-  const followUpsData = useMemo(() => {
-    if (!followUpsQuery.data) return [];
-    if (plannerFilter === "all") return followUpsQuery.data;
-    return followUpsQuery.data.filter(f => f.planner === plannerFilter);
-  }, [followUpsQuery.data, plannerFilter]);
-
   const uniquePlanners = useMemo(() => {
     if (!plannersQuery.data) return [];
     return Array.from(new Set(plannersQuery.data.map(p => p.planner))).sort();
   }, [plannersQuery.data]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground px-5 py-4 pt-[32px] pb-[32px] pl-[24px] pr-[24px] transition-colors duration-200">
-      <div className="max-w-[1400px] mx-auto space-y-6">
+    <div className="min-h-screen bg-background px-4 py-5 text-foreground transition-colors duration-200 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-[1400px] space-y-5 sm:space-y-6">
         
         {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <div className="pt-2">
-            <h1 className="font-bold text-[32px] tracking-tight">Tally Weekly Metrics</h1>
-            <p className="text-muted-foreground mt-1.5 text-[14px]">Overview of automated weekly Tally intake and planner booking flow</p>
+        <header className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+          <div className="min-w-0">
+            <h1 className="text-[26px] font-bold tracking-tight sm:text-[32px]">Tally Weekly Metrics</h1>
+            <p className="mt-1 text-[13px] text-muted-foreground sm:text-sm">Overview of automated weekly Tally intake and planner booking flow</p>
             
             {DATA_SOURCES.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                <span className="text-[12px] text-muted-foreground shrink-0">Data Sources:</span>
+              <div className="mt-3 flex min-w-0 flex-wrap items-center gap-1.5">
+                <span className="shrink-0 text-xs text-muted-foreground">Sources</span>
                 {DATA_SOURCES.map((source) => (
                   <span
                     key={source}
-                    className="text-[12px] font-bold rounded px-2 py-0.5 truncate print:!bg-[rgb(229,231,235)] print:!text-[rgb(75,85,99)]"
+                    className="max-w-full truncate rounded-md px-2 py-1 text-[11px] font-semibold print:!bg-[rgb(229,231,235)] print:!text-[rgb(75,85,99)]"
                     title={source}
                     style={{ maxWidth: "20ch", backgroundColor: isDark ? "rgba(255,255,255,0.1)" : "rgb(229, 231, 235)", color: isDark ? "#c8c9cc" : "rgb(75, 85, 99)" }}
                   >
@@ -104,72 +95,74 @@ export default function Dashboard() {
               </div>
             )}
             {summaryQuery.data && !liveUnavailable && (
-              <div className="mt-3 flex items-center gap-2 text-[12px] text-muted-foreground">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    summaryQuery.data.sourceStatus === "live"
+              <details className="mt-3 max-w-3xl rounded-lg border border-border bg-card/60">
+                <summary className="focus-ring flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-3 py-2 text-xs text-muted-foreground [&::-webkit-details-marker]:hidden">
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${
+                    summaryQuery.data.sourceStatus === "live" &&
+                    summaryQuery.data.calendarSourceStatus === "live"
                       ? "bg-emerald-500"
                       : "bg-amber-500"
-                  }`}
-                />
-                <span>{summaryQuery.data.sourceDetail}</span>
-              </div>
-            )}
-            {lastRefreshed && !liveUnavailable && <p className="text-[12px] text-muted-foreground mt-1.5">Last refresh: {lastRefreshed}</p>}
-            {summaryQuery.data && !liveUnavailable && (
-              <p className="mt-2 text-[12px] text-muted-foreground">
-                {summaryQuery.data.submissionSourceDetail}
-              </p>
-            )}
-            {summaryQuery.data && !liveUnavailable && (
-              <div className="mt-2 flex items-start gap-2 text-[12px] text-muted-foreground">
-                <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
-                  summaryQuery.data.calendarSourceStatus === "live" ? "bg-emerald-500" : "bg-amber-500"
-                }`} />
-                <span>
-                  {summaryQuery.data.calendarSourceDetail}
-                  {summaryQuery.data.calendarSourceVerifiedAt && (
-                    <> Checked {new Date(summaryQuery.data.calendarSourceVerifiedAt).toLocaleString("en-US", {
-                      timeZone: "America/Toronto", month: "short", day: "numeric",
-                      hour: "numeric", minute: "2-digit",
-                    })} Toronto time.</>
-                  )}
-                </span>
-              </div>
+                  }`} />
+                  <span className="font-semibold text-foreground">Source status</span>
+                  <span>{summaryQuery.data.sourceStatus === "live" && summaryQuery.data.calendarSourceStatus === "live" ? "Live sources checked" : "Some source data may be limited"}</span>
+                  {lastRefreshed && <span className="sm:ml-auto">Refreshed {lastRefreshed}</span>}
+                </summary>
+                <div className="space-y-2 border-t border-border px-3 py-3 text-xs leading-relaxed text-muted-foreground">
+                  <p>{summaryQuery.data.sourceDetail}</p>
+                  <p>{summaryQuery.data.submissionSourceDetail}</p>
+                  <p className="flex items-start gap-2">
+                    <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+                      summaryQuery.data.calendarSourceStatus === "live" ? "bg-emerald-500" : "bg-amber-500"
+                    }`} />
+                    <span>
+                      {summaryQuery.data.calendarSourceDetail}
+                      {summaryQuery.data.calendarSourceVerifiedAt && (
+                        <> Checked {new Date(summaryQuery.data.calendarSourceVerifiedAt).toLocaleString("en-US", {
+                          timeZone: "America/Toronto", month: "short", day: "numeric",
+                          hour: "numeric", minute: "2-digit",
+                        })} Toronto time.</>
+                      )}
+                    </span>
+                  </p>
+                </div>
+              </details>
             )}
           </div>
           
-          <div className="flex flex-col items-end gap-3 pt-2">
-            <Link
-              href="/submissions"
-              className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted"
-              data-testid="link-open-submissions"
-            >
-              <ClipboardList size={15} aria-hidden="true" />
-              Tally submissions
-              <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => void signOut({ redirectUrl: "/" })}
-              className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted"
-              data-testid="button-sign-out"
-            >
-              <LogOut size={15} aria-hidden="true" />
-              Sign out
-            </button>
-            <div className="flex items-center gap-3 print:hidden">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 print:hidden lg:justify-end">
+            <div className="flex items-center gap-2">
+              <Link
+                href="/submissions"
+                className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted"
+                data-testid="link-open-submissions"
+              >
+                <ClipboardList size={15} aria-hidden="true" />
+                Tally submissions
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => void signOut({ redirectUrl: "/" })}
+                className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                data-testid="button-sign-out"
+                aria-label="Sign out"
+              >
+                <LogOut size={15} aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Sign out</span>
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
               <SplitRefreshButton loading={loading} isDark={isDark} onRefresh={refreshNow} />
               <PdfExportButton disabled={loading} isDark={isDark} />
               <DarkModeToggle isDark={isDark} setIsDark={setIsDark} />
             </div>
           </div>
-        </div>
+        </header>
 
         {/* Filters Row */}
-        <div className="flex flex-wrap items-end gap-3 mb-6 print:hidden">
-          <div className="w-[240px]">
-            <label className="text-[13px] font-semibold mb-1.5 block text-muted-foreground uppercase tracking-wide">Reporting window</label>
+        <div className="grid grid-cols-1 gap-3 print:hidden sm:max-w-[500px] sm:grid-cols-2">
+          <div className="min-w-0">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Reporting window</label>
             <select
               value={reportingRange}
               onChange={(event) =>
@@ -181,7 +174,7 @@ export default function Dashboard() {
                     | "all",
                 )
               }
-              className="w-full bg-card border border-border text-foreground text-sm rounded-md px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
+              className="focus-ring min-h-11 w-full cursor-pointer rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-all"
             >
               <option value="week">Current week to date</option>
               <option value="4weeks">Last 4 weeks (28 days)</option>
@@ -194,12 +187,12 @@ export default function Dashboard() {
               </p>
             )}
           </div>
-          <div className="w-[220px]">
-            <label className="text-[13px] font-semibold mb-1.5 block text-muted-foreground uppercase tracking-wide">Planner</label>
+          <div className="min-w-0">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Planner</label>
             <select 
               value={plannerFilter} 
               onChange={(e) => setPlannerFilter(e.target.value)}
-              className="w-full bg-card border border-border text-foreground text-sm rounded-md px-3 py-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
+              className="focus-ring min-h-11 w-full cursor-pointer rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-all"
             >
               <option value="all">All Planners</option>
               {uniquePlanners.map(p => <option key={p} value={p}>{p}</option>)}
@@ -218,19 +211,19 @@ export default function Dashboard() {
         <KpiCards data={summaryQuery.data} loading={loading} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <ReferralSourceChart
+            data={summaryQuery.data?.referralSources ?? null}
+            loading={loading}
+            isDark={isDark}
+            periodLabel={summaryQuery.data?.periodLabel}
+          />
           <DigestDetails data={summaryQuery.data} loading={loading} />
-          <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
           <TrendsChart data={trendsData} loading={loading} isDark={isDark} />
-          <PlannersTable data={plannersData} loading={loading} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
         </div>
-          <FollowUpsTable
-            data={followUpsData}
-            loading={loading}
-             reportedTotal={summaryQuery.data?.pendingFollowUps ?? null}
-             reportedAssigned={summaryQuery.data?.followUpsAssigned ?? null}
-          />
+        <PlannersTable data={plannersData} loading={loading} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
         </>
         )}
 

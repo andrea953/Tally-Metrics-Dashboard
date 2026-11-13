@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { reportingWindow, summarizeCompletedIntake } from "./tally-reporting";
+import {
+  categorizeReferralSource,
+  reportingWindow,
+  summarizeCompletedIntake,
+  summarizeReferralSources,
+} from "./tally-reporting";
 
 const checkedAt = "2026-10-19T16:00:00.000Z";
 
@@ -38,4 +43,38 @@ test("counts individual records at Toronto boundaries, not overlapping whole wee
   assert.deepEqual(result.days, ["2026-09-22", "2026-10-19"]);
   assert.deepEqual(result.preferences, { Andrea: 1, Jennifer: 1 });
   assert.deepEqual(result.assignments, { Vikki: 1, Jennifer: 1 });
+});
+
+test("categorizes referral-source phrases without returning raw answers", () => {
+  assert.equal(categorizeReferralSource("Friend recommended you"), "Personal referral");
+  assert.equal(categorizeReferralSource("CPA referral"), "Professional referral");
+  assert.equal(categorizeReferralSource("Google search"), "Online search");
+  assert.equal(categorizeReferralSource("Instagram"), "Social media");
+  assert.equal(categorizeReferralSource("https://example.com"), "Website / online content");
+  assert.equal(categorizeReferralSource("podcast"), "Podcast / media");
+  assert.equal(categorizeReferralSource("webinar"), "Event / webinar");
+  assert.equal(categorizeReferralSource("Google and Facebook"), "Multiple sources");
+  assert.equal(categorizeReferralSource("A person not in the category rules"), "Other");
+  assert.equal(categorizeReferralSource("  "), "Not specified");
+});
+
+test("counts one selected source category per unique submission", () => {
+  const record = (id: string, answer: string) => ({
+    id,
+    answers: [{ question: "Referral source", answer }],
+  });
+  const result = summarizeReferralSources([
+    record("one", "Friend referral"),
+    record("one", "Google"),
+    record("two", "Google"),
+    record("three", ""),
+    { id: "four", answers: [{ question: "Email", answer: "private@example.invalid" }] },
+  ]);
+  assert.deepEqual(result, [
+    { category: "Personal referral", submissions: 1 },
+    { category: "Online search", submissions: 1 },
+    { category: "Other", submissions: 1 },
+    { category: "Not specified", submissions: 1 },
+  ]);
+  assert(!JSON.stringify(result).includes("private@example.invalid"));
 });

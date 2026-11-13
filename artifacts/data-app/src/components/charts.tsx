@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CHART_COLORS } from "@/lib/constants";
 import { CsvExportButton } from "@/components/dashboard-controls";
-import { TallyTrend, PlannerMetric } from "@workspace/api-client-react";
+import { TallyTrend, PlannerMetric, ReferralSourceMetric } from "@workspace/api-client-react";
 
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload || payload.length === 0) return null;
@@ -67,6 +67,61 @@ export function TrendsChart({ data, loading, isDark }: { data: TallyTrend[]; loa
             </BarChart>
           </ResponsiveContainer>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ReferralSourceChart({
+  data,
+  loading,
+  isDark,
+  periodLabel,
+}: {
+  data: ReferralSourceMetric[] | null;
+  loading: boolean;
+  isDark: boolean;
+  periodLabel?: string;
+}) {
+  const gridColor = isDark ? "rgba(255,255,255,0.08)" : "#e5e5e5";
+  const tickColor = isDark ? "#98999C" : "#71717a";
+
+  return (
+    <Card className="flex h-[440px] min-w-0 flex-col">
+      <CardHeader className="flex-row items-center justify-between space-y-0 px-4 pb-2 pt-4">
+        <div className="min-w-0">
+          <CardTitle className="text-base">Referral sources</CardTitle>
+          <p className="mt-1 truncate text-xs text-muted-foreground" title={periodLabel}>
+            Tally submissions · {periodLabel ?? "selected reporting window"} · all planners
+          </p>
+        </div>
+        <CsvExportButton data={data ?? []} filename="tally-referral-sources.csv" isDark={isDark} loading={loading} />
+      </CardHeader>
+      <CardContent className="flex min-h-0 flex-1 flex-col pt-2">
+        {loading ? <Skeleton className="h-full w-full" /> : data === null ? (
+          <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border px-5 text-center text-sm text-muted-foreground">
+            Referral-source data is unavailable because complete Tally history was not verified for this period.
+          </div>
+        ) : data.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-border px-5 text-center text-sm text-muted-foreground">
+            No Tally submissions in this reporting window.
+          </div>
+        ) : (
+          <div className="min-h-0 flex-1">
+            <ResponsiveContainer width="100%" height="100%" debounce={0}>
+              <BarChart data={data} layout="vertical" margin={{ top: 8, right: 16, left: 4, bottom: 4 }} accessibilityLayer>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridColor} horizontal={false} />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} />
+                <YAxis type="category" dataKey="category" width={155} tick={{ fontSize: 11, fill: tickColor }} stroke={tickColor} />
+                <Tooltip content={<CustomTooltip />} isAnimationActive={false} cursor={{ fill: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }} />
+                <Bar dataKey="submissions" name="Tally submissions" fill={CHART_COLORS.blue} isAnimationActive={false} radius={[0, 3, 3, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+        <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+          Rule-based grouping of free-text answers. Each submission is counted once; unclear answers are “Other” and blanks are “Not specified”.
+        </p>
       </CardContent>
     </Card>
   );

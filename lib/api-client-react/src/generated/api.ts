@@ -79,7 +79,7 @@ export const getGetTallySubmissionsUrl = (params?: GetTallySubmissionsParams,) =
 }
 
 /**
- * Requires a signed-in user with a verified email at the approved team domain. The list returns summary fields only; answer details are returned by the single-submission endpoint.
+ * Requires a signed-in user with a verified email at the approved team domain. The list returns summary fields and verified calendar-match status only; answer details are returned by the single-submission endpoint.
  * @summary List Tally submissions for approved team members
  */
 export const getTallySubmissions = async (params?: GetTallySubmissionsParams, options?: Parameters<typeof customFetch>[1]): Promise<TallySubmissionsPage> => {

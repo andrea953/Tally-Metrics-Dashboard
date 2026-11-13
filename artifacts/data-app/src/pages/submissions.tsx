@@ -38,6 +38,39 @@ function formatCheckedDate(value: string) {
   }).format(date);
 }
 
+function bookingStatusLabel(status: string) {
+  switch (status) {
+    case "verified_booked": return "Meeting matched";
+    case "no_verified_match": return "No verified match";
+    case "not_verifiable": return "Not verifiable";
+    case "calendar_unavailable": return "Calendar unavailable";
+    case "partial_submission": return "Partial submission";
+    default: return "Status unavailable";
+  }
+}
+
+function bookingStatusClass(status: string) {
+  switch (status) {
+    case "verified_booked": return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+    case "no_verified_match": return "bg-muted text-muted-foreground";
+    case "not_verifiable":
+    case "calendar_unavailable": return "bg-amber-500/10 text-amber-800 dark:text-amber-300";
+    default: return "bg-accent text-accent-foreground";
+  }
+}
+
+function formatMeetingDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-CA", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/Toronto",
+  }).format(date);
+}
+
 export default function Submissions() {
   const { signOut } = useClerk();
   const queryClient = useQueryClient();
@@ -88,7 +121,7 @@ export default function Submissions() {
               </div>
               <h1 id="submissions-heading" className="mt-4 text-3xl font-bold tracking-tight sm:text-[38px]">Tally submissions</h1>
               <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-                Submission details are fetched only when you open a record. The list contains summary fields only.
+                Open a record to view its answers. Calendar matches require a unique client email; no verified match does not confirm that no meeting was booked.
               </p>
               {listQuery.data && (
                 <p className="mt-2 text-xs text-muted-foreground" data-testid="text-submission-coverage">
@@ -136,8 +169,8 @@ export default function Submissions() {
           ) : (
             <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.7fr)]">
               <div>
-                <div className="hidden grid-cols-[1.05fr_0.85fr_1fr_1fr_34px] gap-3 px-4 pb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:grid">
-                  <span>Submitted</span><span>Status</span><span>Client preference</span><span>Assigned planner</span><span />
+                <div className="hidden grid-cols-[0.95fr_0.7fr_1.15fr_1fr_1fr_24px] gap-3 px-4 pb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:grid">
+                  <span>Submitted</span><span>Status</span><span>Meeting</span><span>Client preference</span><span>Assigned planner</span><span />
                 </div>
                 <div className="space-y-2" aria-label="Tally submissions list" data-testid="list-submissions">
                   {records.map((record) => {
@@ -152,7 +185,7 @@ export default function Submissions() {
                           if (active) closeDetail();
                           else setSelectedId(record.id);
                         }}
-                        className={`focus-ring grid w-full grid-cols-1 gap-2 rounded-xl border px-4 py-3.5 text-left transition-colors sm:grid-cols-[1.05fr_0.85fr_1fr_1fr_34px] sm:items-center sm:gap-3 ${active ? "border-primary/55 bg-primary/[0.045]" : "border-border bg-card hover:border-primary/40 hover:bg-card"}`}
+                        className={`focus-ring grid w-full grid-cols-1 gap-2 rounded-xl border px-4 py-3.5 text-left transition-colors sm:grid-cols-[0.95fr_0.7fr_1.15fr_1fr_1fr_24px] sm:items-center sm:gap-3 ${active ? "border-primary/55 bg-primary/[0.045]" : "border-border bg-card hover:border-primary/40 hover:bg-card"}`}
                         data-testid={`button-open-submission-${record.id}`}
                       >
                         <span className="flex items-center justify-between gap-2 sm:block">
@@ -163,6 +196,20 @@ export default function Submissions() {
                           <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">Status</span>
                           <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${record.completed ? "bg-primary/10 text-primary" : "bg-accent text-accent-foreground"}`} data-testid={`status-submission-${record.id}`}>
                             {record.completed ? "Completed" : "Partial"}
+                          </span>
+                        </span>
+                        <span className="flex min-w-0 items-center justify-between gap-2 sm:block">
+                          <span className="block shrink-0 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">Meeting</span>
+                          <span className="min-w-0 text-right sm:text-left">
+                            <span className={`inline-flex max-w-full items-center rounded-full px-2.5 py-1 text-xs font-semibold ${bookingStatusClass(record.bookingStatus)}`} data-testid={`status-booking-${record.id}`}>
+                              {bookingStatusLabel(record.bookingStatus)}
+                            </span>
+                            {record.meetingAt && (
+                              <span className="mt-1 block text-xs text-muted-foreground" data-testid={`text-booking-date-${record.id}`}>
+                                {formatMeetingDate(record.meetingAt)}
+                                {record.meetingPlanner ? ` · ${record.meetingPlanner}` : ""}
+                              </span>
+                            )}
                           </span>
                         </span>
                         <span className="flex items-center justify-between gap-2 sm:block">
@@ -234,6 +281,21 @@ export default function Submissions() {
                       <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Client preference</p><p className="mt-1 font-medium">{detailQuery.data.preference || "Not specified"}</p></div>
                       <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assigned planner</p><p className="mt-1 font-medium">{detailQuery.data.assignment || "Unassigned"}</p></div>
                     </div>
+                    <section className="mt-4 rounded-xl border border-border bg-background/70 p-4" aria-label="Calendar booking match">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Meeting booking</p>
+                      <p className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${bookingStatusClass(detailQuery.data.bookingStatus)}`} data-testid={`detail-booking-status-${detailQuery.data.id}`}>
+                        {bookingStatusLabel(detailQuery.data.bookingStatus)}
+                      </p>
+                      {detailQuery.data.meetingAt && (
+                        <p className="mt-2 text-sm font-medium" data-testid={`detail-booking-date-${detailQuery.data.id}`}>
+                          {formatMeetingDate(detailQuery.data.meetingAt)}
+                          {detailQuery.data.meetingPlanner ? ` · ${detailQuery.data.meetingPlanner}` : ""}
+                        </p>
+                      )}
+                      <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                        Matches use the client email on the submission and a confirmed complimentary-consultation event. A missing match is not proof that no meeting exists.
+                      </p>
+                    </section>
                     {detailQuery.data.answers.length ? (
                       <dl className="mt-5 space-y-4" data-testid={`list-response-answers-${detailQuery.data.id}`}>
                         {detailQuery.data.answers.map((item, index) => (

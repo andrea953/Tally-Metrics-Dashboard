@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { TallySubmissionSummaryBookingStatus } from './tallySubmissionSummaryBookingStatus';
 
 export interface TallySubmissionSummary {
   /** @maxLength 100 */
@@ -13,4 +14,10 @@ export interface TallySubmissionSummary {
   completed: boolean;
   preference: string;
   assignment: string;
+  /** A confirmed email-based calendar association, or a neutral status when one cannot be established. */
+  bookingStatus: TallySubmissionSummaryBookingStatus;
+  /** @nullable */
+  meetingAt: Date | null;
+  /** @nullable */
+  meetingPlanner: string | null;
 }

@@ -33,6 +33,103 @@ export type SubmissionMatching = {
   ambiguousIdentityEvents: number;
 };
 
+export type SubmissionBookingStatus =
+  | "verified_booked"
+  | "no_verified_match"
+  | "not_verifiable"
+  | "calendar_unavailable"
+  | "partial_submission";
+
+export type SubmissionBooking = {
+  bookingStatus: SubmissionBookingStatus;
+  meetingAt: string | null;
+  meetingPlanner: string | null;
+};
+
+/**
+ * Return only verified booking metadata keyed by submission ID. Client emails,
+ * calendar event IDs, and event titles remain server-side.
+ */
+export function matchSubmissionBookings(
+  submissions: TallySubmission[],
+  records?: SourcedCalendarEvent[],
+): Map<string, SubmissionBooking> {
+  const results = new Map<string, SubmissionBooking>();
+  if (!records) {
+    for (const submission of submissions) {
+      results.set(submission.id, {
+        bookingStatus: "calendar_unavailable",
+        meetingAt: null,
+        meetingPlanner: null,
+      });
+    }
+    return results;
+  }
+
+  const emailCounts = new Map<string, number>();
+  for (const submission of submissions) {
+    if (submission.email) {
+      emailCounts.set(submission.email, (emailCounts.get(submission.email) ?? 0) + 1);
+    }
+  }
+
+  const eventsByEmail = new Map<string, Array<{ at: number; planner: string | null }>>();
+  for (const { event, planner, identitySupported } of canonicalConsultations(records)) {
+    if (!identitySupported || event.attendeesOmitted || !event.attendees?.length ||
+        event.attendees.some(attendee => !attendee.organizer && !attendee.resource &&
+          (!attendee.email || (!attendee.email.trim().toLowerCase().endsWith("@moderncents.ca") &&
+            attendee.email.trim().toLowerCase() !== event.organizer?.email?.trim().toLowerCase() &&
+            !normalizeClientEmail(attendee.email))))) {
+      continue;
+    }
+    const clients = new Set(event.attendees
+      .filter(attendee => !attendee.organizer &&
+        !attendee.resource &&
+        attendee.email?.trim().toLowerCase() !== event.organizer?.email?.trim().toLowerCase())
+      .map(attendee => normalizeClientEmail(attendee.email))
+      .filter((email): email is string => !!email));
+    if (clients.size !== 1) continue;
+    const email = [...clients][0];
+    if (event.attendees.some(attendee =>
+      normalizeClientEmail(attendee.email) === email && attendee.responseStatus === "declined")) {
+      continue;
+    }
+    const at = Date.parse(event.start?.dateTime ?? "");
+    if (!Number.isFinite(at)) continue;
+    const events = eventsByEmail.get(email) ?? [];
+    events.push({ at, planner });
+    eventsByEmail.set(email, events);
+  }
+
+  for (const submission of submissions) {
+    const uniqueEmail = submission.email && emailCounts.get(submission.email) === 1;
+    if (!uniqueEmail) {
+      results.set(submission.id, {
+        bookingStatus: "not_verifiable",
+        meetingAt: null,
+        meetingPlanner: null,
+      });
+      continue;
+    }
+    const submittedAt = Date.parse(submission.submittedAt);
+    const meeting = (eventsByEmail.get(submission.email!) ?? [])
+      .filter(event => event.at >= submittedAt)
+      .sort((a, b) => a.at - b.at)[0];
+    results.set(submission.id, meeting
+      ? {
+          bookingStatus: "verified_booked",
+          meetingAt: new Date(meeting.at).toISOString(),
+          meetingPlanner: meeting.planner,
+        }
+      : {
+          bookingStatus: "no_verified_match",
+          meetingAt: null,
+          meetingPlanner: null,
+        });
+  }
+  return results;
+}
+
 export function matchSubmissions(
   allSubmissions: TallySubmission[],
   records: SourcedCalendarEvent[],

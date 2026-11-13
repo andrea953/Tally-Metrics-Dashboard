@@ -18,7 +18,7 @@ paths:
       operationId: getTallySubmissions
       tags: [tally]
       summary: List Tally submissions for approved team members
-      description: Requires a signed-in user with a verified email at the approved team domain. The list returns summary fields only; answer details are returned by the single-submission endpoint.
+      description: Requires a signed-in user with a verified email at the approved team domain. The list returns summary fields and verified calendar-match status only; answer details are returned by the single-submission endpoint.
       security:
         - clerkSession: []
       parameters:
@@ -287,7 +287,16 @@ components:
           type: string
         assignment:
           type: string
-      required: [id, submittedAt, completed, preference, assignment]
+        bookingStatus:
+          type: string
+          enum: [verified_booked, no_verified_match, not_verifiable, calendar_unavailable, partial_submission]
+          description: A confirmed email-based calendar association, or a neutral status when one cannot be established.
+        meetingAt:
+          type: [string, "null"]
+          format: date-time
+        meetingPlanner:
+          type: [string, "null"]
+      required: [id, submittedAt, completed, preference, assignment, bookingStatus, meetingAt, meetingPlanner]
     TallySubmissionsPage:
       type: object
       properties:
@@ -399,6 +408,13 @@ components:
           type: array
           items:
             type: string
+        referralSources:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ReferralSourceMetric"
+            - type: "null"
+          description: Rule-based broad categories derived from the exact Referral source Tally field; null when full Tally history is unavailable.
         preferenceBreakdown:
           type: array
           items:
@@ -446,6 +462,7 @@ components:
         - coverage
         - matching
         - themes
+        - referralSources
         - preferenceBreakdown
         - historicalDigest
     SubmissionMatching:
@@ -484,6 +501,28 @@ components:
         matchEligible:
           type: [integer, "null"]
       required: [preference, leads, completed, partial, booked, matchEligible]
+    ReferralSourceMetric:
+      type: object
+      properties:
+        category:
+          type: string
+          enum:
+            - Personal referral
+            - Professional referral
+            - Existing client
+            - Online search
+            - Social media
+            - Website / online content
+            - Podcast / media
+            - Event / webinar
+            - Multiple sources
+            - Referral (unspecified)
+            - Other
+            - Not specified
+        submissions:
+          type: integer
+          minimum: 0
+      required: [category, submissions]
     HistoricalDigest:
       type: object
       properties:

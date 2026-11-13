@@ -20,7 +20,12 @@ import {
 import { matchSubmissions } from "../lib/tally-matching";
 import { countTallyRecords } from "../lib/tally-source";
 import { loadLiveIntake, LiveIntakeUnavailableError } from "../lib/tally-intake";
-import { reportingWindow, summarizeCompletedIntake, type ReportingRange } from "../lib/tally-reporting";
+import {
+  reportingWindow,
+  summarizeCompletedIntake,
+  summarizeReferralSources,
+  type ReportingRange,
+} from "../lib/tally-reporting";
 import { requireTeamMember } from "../middlewares/require-team-member";
 
 const router: IRouter = Router();
@@ -116,6 +121,9 @@ async function getDataset(req: Request) {
     ? matchSubmissions(submissionsForMatching, calendarHistory.records, start, end) : null;
   const intake = summarizeCompletedIntake(submissionsForMatching, start, end);
   const tallyTotals = tallyHistory ? countTallyRecords(tallyHistory, start, end) : null;
+  const referralSources = tallyTotals
+    ? summarizeReferralSources(tallyTotals.records)
+    : null;
   const partialSubmissions = tallyTotals?.partial ?? null;
   const submissions = tallyTotals?.total ?? null;
   const calendarConversions = matching?.matchedSubmissions ?? null;
@@ -236,6 +244,7 @@ async function getDataset(req: Request) {
       } : null,
       coverage: `${tallyTotals ? "Completed and partial Tally submissions, deduplicated by submission ID, through the source check." : "Completed notifications only; total and partial-submission coverage unavailable."} ${calendarHistory ? "Only confirmed appointments with the approved consultation title are counted, by appointment start date. Confirmed discovery, planning-consultation, and other consultation-like titles are shown as excluded-title diagnostics, not bookings. Unattributed recognized bookings are reported separately." : "Calendar coverage is incomplete or unavailable; calendar counts and diagnostics are unavailable, not zero."} EA follow-up status requires separate records.`,
       themes: [],
+      referralSources,
       preferenceBreakdown,
       historicalDigest: verifiedHistoricalDigest,
     },
