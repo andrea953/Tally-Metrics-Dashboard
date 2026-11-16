@@ -47,7 +47,7 @@ export default function Dashboard() {
   const { signOut } = useClerk();
   const [isDark, setIsDark] = useState(false);
   const [plannerFilter, setPlannerFilter] = useState<Planner>("all");
-  const [reportingRange, setReportingRange] = useState<Range>("week");
+  const [reportingRange, setReportingRange] = useState<Range>("quarter");
   const [period, setPeriod] = useState<string | undefined>(undefined);
   const [trendInterval, setTrendInterval] = useState<TrendInterval>("month");
 
