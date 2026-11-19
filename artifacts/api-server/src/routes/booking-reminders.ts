@@ -7,6 +7,7 @@ import {
 } from "@workspace/api-zod";
 import { requireTeamMember } from "../middlewares/require-team-member";
 import { canApproveReminder } from "../lib/booking-reminder-rules";
+import { MailboxCheckError } from "../lib/booking-reminder-diagnostics";
 import {
   editReminder, getReminder, listReminders, prepareReminders, reconcileReminder,
   ReminderActionError, reminderDetails, reviewReminder, sendReminder,
@@ -22,8 +23,11 @@ async function respond(req: Request, res: Response, action: () => Promise<unknow
   } catch (error) {
     const status = error instanceof ReminderActionError ? error.status : 503;
     if (status === 429) res.setHeader("Retry-After", "60");
-    req.log.warn({ code: error instanceof Error ? error.name : "UnknownError", status }, "Booking reminder action did not complete");
-    res.status(status).json({ error: error instanceof ReminderActionError
+    req.log.warn({
+      code: error instanceof Error ? error.name : "UnknownError", status,
+      ...(error instanceof MailboxCheckError ? { mailDiagnostic: error.diagnostic } : {}),
+    }, "Booking reminder action did not complete");
+    res.status(status).json({ error: error instanceof ReminderActionError || error instanceof MailboxCheckError
       ? error.message : "Booking reminders are temporarily unavailable. Refresh to check the current status; do not retry a send blindly." });
   }
 }

@@ -151,7 +151,9 @@ test("wrong mailbox never reaches the Gmail send endpoint", async () => {
     if (options?.method === "POST") posts++;
     return Response.json({ emailAddress: "wrong@example.invalid" });
   };
-  assert.deepEqual(await sendReminderEmail(mail, call), { status: "rejected" });
+  const result = await sendReminderEmail(mail, call);
+  assert.equal(result.status, "rejected");
+  assert.ok("reason" in result && result.reason?.includes("not ea@moderncents.ca"));
   assert.equal(posts, 0);
 });
 

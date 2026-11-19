@@ -176,7 +176,8 @@ export async function sendReminder(id: string, updatedAt: string, dependencies: 
     throw new ReminderActionError(409, "Booking or submission details changed. No email was sent.");
   }
   if (!current.recipient || !current.subject || !current.body) throw new ReminderActionError(409, "Draft content is unavailable.");
-  if (current.attemptCount >= 3) throw new ReminderActionError(429, "This reminder has reached its limit of three approval attempts. Check the EA mailbox configuration.");
+  if (current.attemptCount >= 3) throw new ReminderActionError(429,
+    "This reminder is locked after three send attempts, including unsuccessful attempts. This is an app safety limit, not evidence that Gmail disconnected. No new send request was made. Ask the app administrator to review the earlier failures before any reset.");
   if (current.attemptedAt && Date.now() - current.attemptedAt.getTime() < 60_000) {
     throw new ReminderActionError(429, "Wait a minute before approving another attempt.");
   }
@@ -197,8 +198,8 @@ export async function sendReminder(id: string, updatedAt: string, dependencies: 
   const values = result.status === "sent"
     ? { status: "sent", gmailMessageId: result.gmailMessageId, sentAt: new Date(), reason: null }
     : result.status === "rejected"
-      ? { status: "draft", reason: "Gmail did not accept the message. Check EA mailbox access before approving again." }
-      : { status: "uncertain", reason: "Gmail may have sent this message. Check Sent; do not retry." };
+      ? { status: "draft", reason: result.reason ?? "The email request was rejected. Check the diagnostic logs before approving again." }
+      : { status: "uncertain", reason: result.reason ?? "Gmail may have sent this message. Check Sent; do not retry." };
   const [row] = await db.update(reminders).set({ ...values, updatedAt: new Date() })
     .where(and(key(id), eq(reminders.status, "sending"))).returning();
   // A failed DB write after Gmail acceptance leaves 'sending', which is reconciled, never retried.

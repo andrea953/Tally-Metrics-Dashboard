@@ -108,11 +108,29 @@ test("uncertain responses cannot be retried or restored; read-only reconciliatio
 test("Gmail rejection remains unsent and rapid repeated approval is limited", async () => {
   const { row, dependencies } = await fixture();
   let calls = 0;
-  const deps = { ...dependencies, deliver: async () => { calls++; return { status: "rejected" as const }; } };
+  const reason = "Gmail denied permission to send. Check the integration's send permission and Google Workspace restrictions.";
+  const deps = { ...dependencies, deliver: async () => { calls++; return { status: "rejected" as const, reason }; } };
   const rejected = await sendReminder(row.submissionId, row.updatedAt.toISOString(), deps);
   assert.equal(rejected.status, "draft");
   assert.equal(rejected.sentAt, null);
   assert.equal(rejected.attemptCount, 1);
+  assert.equal(rejected.reason, reason);
   await assert.rejects(sendReminder(row.submissionId, rejected.updatedAt.toISOString(), deps), { status: 429 });
   assert.equal(calls, 1);
+});
+
+test("three failed attempts lock a reminder without another Gmail request or claiming disconnection", async () => {
+  const { row, dependencies } = await fixture();
+  await db.update(reminders).set({
+    attemptCount: 3, attemptedAt: new Date(Date.now() - 120_000),
+  }).where(eq(reminders.submissionId, row.submissionId));
+  let calls = 0;
+  await assert.rejects(sendReminder(row.submissionId, row.updatedAt.toISOString(), {
+    ...dependencies, deliver: async () => { calls++; return { status: "rejected" as const }; },
+  }), (error: unknown) => {
+    assert.ok(error instanceof Error);
+    assert.match(error.message, /app safety limit, not evidence that Gmail disconnected/);
+    return true;
+  });
+  assert.equal(calls, 0);
 });

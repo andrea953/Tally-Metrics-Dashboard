@@ -1,5 +1,7 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
 import { REMINDER_SENDER } from "./booking-reminder-rules";
+import { diagnoseMailResponse, MailboxCheckError, mailFailureMessage, type MailFailure } from "./booking-reminder-diagnostics";
+import { logger } from "./logger";
 
 export type GmailRequest = (path: string, options?: {
   method?: string; headers?: Record<string, string>; body?: string;
@@ -21,12 +23,30 @@ function object(value: unknown): Record<string, unknown> {
 }
 
 export async function assertReminderMailbox(call: GmailRequest = request): Promise<void> {
-  const response = await call("/gmail/v1/users/me/profile", { method: "GET" });
-  if (!response.ok) throw new Error("EA mailbox access unavailable");
-  const profile = object(await response.json());
-  if (typeof profile.emailAddress !== "string" || profile.emailAddress.toLowerCase() !== REMINDER_SENDER) {
-    throw new Error("The connected Gmail account is not the EA mailbox");
+  let response: Response;
+  try {
+    response = await call("/gmail/v1/users/me/profile", { method: "GET" });
+  } catch {
+    throw new MailboxCheckError({ code: "connection_failed" });
   }
+  if (!response.ok) throw new MailboxCheckError(await diagnoseMailResponse(response));
+  let profile: Record<string, unknown>;
+  try { profile = object(await response.json()); }
+  catch { throw new MailboxCheckError({ code: "invalid_response" }); }
+  if (typeof profile.emailAddress !== "string") {
+    throw new MailboxCheckError({ code: "invalid_response" });
+  }
+  if (profile.emailAddress.toLowerCase() !== REMINDER_SENDER) {
+    throw new MailboxCheckError({ code: "wrong_mailbox" });
+  }
+}
+
+function failedDelivery(diagnostic: MailFailure, phase: "mailbox" | "send", uncertain = false) {
+  logger.warn({ phase, ...diagnostic, deliveryUncertain: uncertain }, "EA follow-up Gmail request failed");
+  return {
+    status: uncertain ? "uncertain" as const : "rejected" as const,
+    reason: mailFailureMessage(diagnostic, phase, uncertain),
+  };
 }
 
 export function reminderMessageId(token: string): string {
@@ -62,22 +82,29 @@ export function encodeReminderEmail(input: { recipient: string; subject: string;
 export async function sendReminderEmail(
   input: Parameters<typeof encodeReminderEmail>[0],
   call: GmailRequest = request,
-): Promise<{ status: "sent"; gmailMessageId: string } | { status: "rejected" | "uncertain" }> {
+): Promise<{ status: "sent"; gmailMessageId: string } | { status: "rejected" | "uncertain"; reason?: string }> {
   // Fail before POST if the sender is wrong or the content is unsafe.
-  try { await assertReminderMailbox(call); } catch { return { status: "rejected" }; }
+  try { await assertReminderMailbox(call); } catch (error) {
+    return failedDelivery(error instanceof MailboxCheckError ? error.diagnostic : { code: "connection_failed" }, "mailbox");
+  }
   const raw = encodeReminderEmail(input);
   try {
     const response = await call("/gmail/v1/users/me/messages/send", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ raw }),
     });
     // A proxy timeout (including HTTP 408) can occur after Gmail accepted mail.
-    if (!response.ok) return { status: [400, 401, 403, 404, 413, 415, 422, 429].includes(response.status) ? "rejected" : "uncertain" };
+    if (!response.ok) return failedDelivery(
+      await diagnoseMailResponse(response), "send",
+      ![400, 401, 403, 404, 413, 415, 422, 429].includes(response.status),
+    );
     const message = object(await response.json());
-    if (typeof message.id !== "string" || !/^[A-Za-z0-9_-]{1,200}$/.test(message.id)) return { status: "uncertain" };
+    if (typeof message.id !== "string" || !/^[A-Za-z0-9_-]{1,200}$/.test(message.id)) {
+      return failedDelivery({ code: "invalid_response" }, "send", true);
+    }
     return { status: "sent", gmailMessageId: message.id };
   } catch {
     // A timeout or lost response can mean Gmail already sent it. Never retry here.
-    return { status: "uncertain" };
+    return failedDelivery({ code: "connection_failed" }, "send", true);
   }
 }
 
