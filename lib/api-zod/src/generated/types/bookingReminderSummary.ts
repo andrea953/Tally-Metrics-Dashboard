@@ -5,12 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { BookingReminderKind } from './bookingReminderKind';
 import type { BookingReminderStatus } from './bookingReminderStatus';
 
 export interface BookingReminderSummary {
   id: string;
   submittedAt: Date;
   planner: string;
+  kind: BookingReminderKind;
   status: BookingReminderStatus;
   updatedAt: Date;
   /** @nullable */

@@ -113,9 +113,9 @@ export function BookingReminders({ onOpenSubmission }: { onOpenSubmission: (subm
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10"><MailCheck size={16} aria-hidden="true" /></span>
             <p className="text-xs font-bold uppercase tracking-[0.17em]">EA-approved follow-up</p>
           </div>
-          <h2 id="reminders-heading" className="mt-3 text-2xl font-bold tracking-tight">Booking reminders</h2>
+          <h2 id="reminders-heading" className="mt-3 text-2xl font-bold tracking-tight">Follow-up drafts</h2>
           <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Drafts are prepared locally for leads older than 24 hours with no verified complimentary-consultation match. Nothing is emailed until the EA reviews the exact message and confirms.
+            Booking reminders are for completed submissions without a verified complimentary-consultation match. Partial-form follow-ups ask whether they would like help finding a planner. Drafts are prepared after 24 hours; nothing is emailed until the EA or Andrea reviews and confirms the exact message.
           </p>
           {data && (
             <p className="mt-1.5 text-xs text-muted-foreground" data-testid="text-reminder-scope">
@@ -181,11 +181,11 @@ export function BookingReminders({ onOpenSubmission }: { onOpenSubmission: (subm
           ) : total === 0 ? (
             <div className="rounded-xl border border-dashed border-border bg-card/70 px-5 py-10 text-center" data-testid="status-reminders-empty">
               <Inbox size={20} className="mx-auto text-muted-foreground" aria-hidden="true" />
-              <h3 className="mt-3 font-semibold">{status === "all" ? "No reminders in the queue" : `No ${FILTERS.find((f) => f.value === status)?.label.toLowerCase()} reminders`}</h3>
+              <h3 className="mt-3 font-semibold">{status === "all" ? "No follow-ups in the queue" : `No ${FILTERS.find((f) => f.value === status)?.label.toLowerCase()} follow-ups`}</h3>
               <p className="mt-1 text-sm text-muted-foreground">{data?.preparationUnavailable ? "Sources are unavailable, so eligibility may be incomplete." : ({
-                all: "Eligible leads will appear here after their 24-hour window.",
-                draft: "Eligible leads will appear here after their 24-hour window.",
-                sent: "Reminders appear here only after EA approval and Gmail confirms sending.",
+                all: "Eligible completed or partial submissions appear here after their 24-hour window.",
+                draft: "Eligible completed or partial submissions appear here after their 24-hour window.",
+                sent: "Sent follow-ups appear here only after approval and Gmail confirms sending.",
                 uncertain: "Messages appear here when sending cannot be confirmed. They are never automatically retried.",
                 blocked: "Drafts appear here when booking, identity, or planner details change.",
                 dismissed: "Drafts dismissed by the team appear here.",
@@ -193,7 +193,7 @@ export function BookingReminders({ onOpenSubmission }: { onOpenSubmission: (subm
             </div>
           ) : (
             <>
-              <ul className="space-y-2" aria-label="Booking reminder queue" data-testid="list-reminders">
+              <ul className="space-y-2" aria-label="EA follow-up queue" data-testid="list-reminders">
                 {(data?.records ?? []).map((r) => {
                   const active = openId === r.id;
                   return (
@@ -203,7 +203,12 @@ export function BookingReminders({ onOpenSubmission }: { onOpenSubmission: (subm
                         className={`focus-ring grid w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-3 text-left transition-colors sm:grid-cols-[110px_1fr_auto_16px] ${active ? "border-primary/55 bg-primary/[0.045]" : "border-border bg-card hover:border-primary/40"}`}
                         data-testid={`button-open-reminder-${r.id}`}>
                         <span className="text-sm font-semibold tabular-nums" data-testid={`text-reminder-date-${r.id}`}>{fmt(r.submittedAt)}</span>
-                        <span className="order-3 col-span-2 truncate text-sm text-muted-foreground sm:order-none sm:col-span-1" data-testid={`text-reminder-planner-${r.id}`}>{r.planner || "Unassigned"}</span>
+                        <span className="order-3 col-span-2 flex min-w-0 items-center gap-2 truncate text-sm text-muted-foreground sm:order-none sm:col-span-1" data-testid={`text-reminder-planner-${r.id}`}>
+                          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-foreground">
+                            {r.kind === "partial" ? "Partial submission" : "Booking reminder"}
+                          </span>
+                          <span className="truncate">{r.planner || "Unassigned"}</span>
+                        </span>
                         <StatusPill status={r.status} testId={`status-reminder-${r.id}`} />
                         <ArrowRight size={15} aria-hidden="true" className={`hidden text-muted-foreground sm:block ${active ? "rotate-90 text-primary" : ""}`} />
                       </button>
@@ -336,7 +341,9 @@ function ReminderDetail({ id, onClose, onAnnounce, onOpenSubmission, invalidate 
     <div data-testid={`panel-reminder-${r.id}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Opened reminder</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+            {r.kind === "partial" ? "Partial submission follow-up" : "Booking reminder"}
+          </p>
           <h3 ref={headingRef} tabIndex={-1} className="mt-1.5 text-xl font-bold tracking-tight outline-none" data-testid="text-reminder-title">{fmt(r.submittedAt)}</h3>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <StatusPill status={r.status} testId="status-reminder-detail" />

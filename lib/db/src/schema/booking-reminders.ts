@@ -12,6 +12,7 @@ export const bookingReminderSettingsTable = pgTable("booking_reminder_settings",
 export const bookingRemindersTable = pgTable("booking_reminders", {
   formId: text("form_id").notNull(),
   submissionId: text("submission_id").notNull(),
+  kind: text("kind").notNull().default("booking"),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull(),
   planner: text("planner").notNull(),
   status: text("status").notNull().default("draft"),

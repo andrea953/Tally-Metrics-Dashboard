@@ -5,7 +5,7 @@ import { addDays, torontoDate } from "./tally-slack";
 import { getTallySourceHistory, TALLY_FORM_ID, type TallySourceHistory } from "./tally-source";
 import { getTallyCalendarHistory } from "./tally-calendar";
 import { matchSubmissionBookings, type SubmissionBooking } from "./tally-matching";
-import { buildReminderCandidate, initialReminderScope, REMINDER_SENDER } from "./booking-reminder-rules";
+import { buildFollowUpCandidate, countSubmissionEmails, initialReminderScope, REMINDER_SENDER } from "./booking-reminder-rules";
 import { encodeReminderEmail, findSentReminder, sendReminderEmail } from "./booking-reminder-gmail";
 import { logger } from "./logger";
 
@@ -40,6 +40,7 @@ export async function getReminder(id: string) {
 export function reminderSummary(row: BookingReminderRow) {
   return {
     id: row.submissionId, submittedAt: row.submittedAt.toISOString(), planner: row.planner,
+    kind: row.kind,
     status: row.status, updatedAt: row.updatedAt.toISOString(),
     sentAt: row.sentAt?.toISOString() ?? null, reason: row.reason,
   };
@@ -82,12 +83,14 @@ async function prepare() {
   const config = await reminderSettings();
   try {
     const { history, matches } = await sourceSnapshot();
+    const emailCounts = countSubmissionEmails(history.records);
+    const checkedAt = new Date();
     const existing = await db.select().from(reminders).where(eq(reminders.formId, TALLY_FORM_ID));
     const existingIds = new Set(existing.map(row => row.submissionId));
     // Revoke stale drafts, but never modify an in-flight or confirmed sent email.
     for (const row of existing.filter(row => row.status === "draft")) {
-      const candidate = buildReminderCandidate(history, row.submissionId, matches, config.scopeStart);
-      if (!candidate || candidate.recipient !== row.recipient || candidate.planner !== row.planner) {
+      const candidate = buildFollowUpCandidate(history, row.submissionId, matches, config.scopeStart, checkedAt, emailCounts);
+      if (!candidate || candidate.kind !== row.kind || candidate.recipient !== row.recipient || candidate.planner !== row.planner) {
         await db.update(reminders).set({
           status: "blocked", reason: "Booking, identity, or planner changed. Restore only after checking eligibility.", updatedAt: new Date(),
         }).where(and(key(row.submissionId), eq(reminders.status, "draft"), eq(reminders.updatedAt, row.updatedAt)));
@@ -96,7 +99,7 @@ async function prepare() {
     let prepared = 0;
     for (const record of history.records) {
       if (existingIds.has(record.id)) continue;
-      const candidate = buildReminderCandidate(history, record.id, matches, config.scopeStart);
+      const candidate = buildFollowUpCandidate(history, record.id, matches, config.scopeStart, checkedAt, emailCounts);
       if (!candidate) continue;
       const rows = await db.insert(reminders).values({
         formId: TALLY_FORM_ID, submissionId: record.id, ...candidate,
@@ -146,8 +149,8 @@ export async function reviewReminder(id: string, input: { action: "dismiss" | "r
   if (input.action === "restore") {
     const config = await reminderSettings();
     const { history, matches } = await sourceSnapshot(true);
-    const candidate = buildReminderCandidate(history, id, matches, config.scopeStart);
-    if (!candidate) throw new ReminderActionError(409, "This submission is no longer eligible for a booking reminder.");
+    const candidate = buildFollowUpCandidate(history, id, matches, config.scopeStart);
+    if (!candidate) throw new ReminderActionError(409, "This submission is no longer eligible for a follow-up.");
     values = { ...candidate, status: "draft", reason: null, updatedAt: new Date() };
   }
   const [row] = await db.update(reminders).set(values).where(and(key(id),
@@ -166,8 +169,8 @@ export async function sendReminder(id: string, updatedAt: string, dependencies: 
   }
   const config = await reminderSettings();
   const { history, matches } = await (dependencies.snapshot ?? sourceSnapshot)(true);
-  const candidate = buildReminderCandidate(history, id, matches, config.scopeStart);
-  if (!candidate || candidate.recipient !== current.recipient || candidate.planner !== current.planner) {
+  const candidate = buildFollowUpCandidate(history, id, matches, config.scopeStart);
+  if (!candidate || candidate.kind !== current.kind || candidate.recipient !== current.recipient || candidate.planner !== current.planner) {
     await db.update(reminders).set({ status: "blocked", reason: "Eligibility changed. No message sent.", updatedAt: new Date() })
       .where(and(key(id), eq(reminders.status, "draft"), eq(reminders.updatedAt, current.updatedAt)));
     throw new ReminderActionError(409, "Booking or submission details changed. No email was sent.");

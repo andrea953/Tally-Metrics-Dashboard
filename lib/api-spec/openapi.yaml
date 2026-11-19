@@ -459,17 +459,21 @@ components:
     BookingReminderStatus:
       type: string
       enum: [draft, sending, sent, dismissed, uncertain, blocked]
+    BookingReminderKind:
+      type: string
+      enum: [booking, partial]
     BookingReminderSummary:
       type: object
       properties:
         id: { type: string }
         submittedAt: { type: string, format: date-time }
         planner: { type: string }
+        kind: { $ref: "#/components/schemas/BookingReminderKind" }
         status: { $ref: "#/components/schemas/BookingReminderStatus" }
         updatedAt: { type: string, format: date-time }
         sentAt: { type: ["string", "null"], format: date-time }
         reason: { type: ["string", "null"] }
-      required: [id, submittedAt, planner, status, updatedAt, sentAt, reason]
+      required: [id, submittedAt, planner, kind, status, updatedAt, sentAt, reason]
     BookingReminder:
       allOf:
         - $ref: "#/components/schemas/BookingReminderSummary"

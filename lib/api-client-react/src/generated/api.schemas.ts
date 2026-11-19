@@ -34,10 +34,19 @@ export const BookingReminderStatus = {
   blocked: 'blocked',
 } as const;
 
+export type BookingReminderKind = typeof BookingReminderKind[keyof typeof BookingReminderKind];
+
+
+export const BookingReminderKind = {
+  booking: 'booking',
+  partial: 'partial',
+} as const;
+
 export interface BookingReminderSummary {
   id: string;
   submittedAt: string;
   planner: string;
+  kind: BookingReminderKind;
   status: BookingReminderStatus;
   updatedAt: string;
   /** @nullable */

@@ -11,6 +11,7 @@ export * from './adHocTrackerByPlannerItem';
 export * from './bookingReminder';
 export * from './bookingReminderApproval';
 export * from './bookingReminderEdit';
+export * from './bookingReminderKind';
 export * from './bookingReminderPage';
 export * from './bookingReminderReview';
 export * from './bookingReminderReviewAction';

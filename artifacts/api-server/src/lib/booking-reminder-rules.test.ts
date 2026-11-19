@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildReminderCandidate, initialReminderScope, PLANNER_BOOKING_LINKS } from "./booking-reminder-rules";
+import { buildFollowUpCandidate, buildPartialFollowUpCandidate, buildReminderCandidate, initialReminderScope, PLANNER_BOOKING_LINKS } from "./booking-reminder-rules";
 import { matchSubmissionBookings, type SubmissionBooking } from "./tally-matching";
 import type { TallySourceHistory } from "./tally-source";
 import { encodeReminderEmail, findSentReminder, reminderMessageId, sendReminderEmail, type GmailRequest } from "./booking-reminder-gmail";
@@ -62,6 +62,63 @@ test("24-hour threshold, completed status, scope and verified identity are manda
     history.submissions[0].email = email;
     assert.equal(buildReminderCandidate(history, "test", matches, "2026-10-13", now), null);
   }
+});
+
+test("partial submissions get a distinct planner-neutral message after 24 hours", () => {
+  const { history, matches } = fixture();
+  history.records.push({
+    id: "partial", submittedAt: "2026-11-11T16:00:00Z", completed: false,
+    preference: "Missing preference", assignment: "Unassigned", referralSource: "Other" as const,
+    answers: [{ question: "Email", answer: "partial@example.invalid" }],
+  });
+  const draft = buildPartialFollowUpCandidate(history, "partial", "2026-10-13", now);
+  assert.ok(draft);
+  assert.equal(draft.kind, "partial");
+  assert.equal(draft.planner, "Unassigned");
+  assert.equal(draft.recipient, "partial@example.invalid");
+  assert.match(draft.body, /did not get to the stage of being assigned a planner/);
+  assert.match(draft.body, /Please reply if you would like to be matched/);
+  assert.ok(draft.body.includes("Sincerely,"));
+  assert.ok(!draft.body.includes("meeting.superadvisor.ai"));
+  assert.equal(buildFollowUpCandidate(history, "partial", matches, "2026-10-13", now)?.kind, "partial");
+});
+
+test("partial follow-ups require an aged, unique, valid email and no assigned planner", () => {
+  const { history } = fixture();
+  const partial = {
+    id: "partial", submittedAt: "2026-11-11T16:00:00Z", completed: false,
+    preference: "Missing preference", assignment: "Unassigned", referralSource: "Other" as const,
+    answers: [{ question: "Email", answer: "partial@example.invalid" }],
+  };
+  history.records.push(partial);
+  assert.ok(buildPartialFollowUpCandidate(history, "partial", "2026-10-13", now));
+  partial.submittedAt = "2026-11-12T16:00:01Z";
+  assert.equal(buildPartialFollowUpCandidate(history, "partial", "2026-10-13", now), null);
+  partial.submittedAt = "2026-11-11T16:00:00Z";
+  partial.answers[0].answer = "invalid";
+  assert.equal(buildPartialFollowUpCandidate(history, "partial", "2026-10-13", now), null);
+  partial.answers[0].answer = "partial@example.invalid";
+  partial.assignment = "Andrea";
+  assert.equal(buildPartialFollowUpCandidate(history, "partial", "2026-10-13", now), null);
+  partial.assignment = "Unassigned";
+  partial.submittedAt = "2026-10-12T16:00:00Z";
+  assert.equal(buildPartialFollowUpCandidate(history, "partial", "2026-10-13", now), null);
+  partial.submittedAt = "2026-11-11T16:00:00Z";
+  history.records.push({
+    ...partial, id: "duplicate", completed: true,
+  });
+  assert.equal(buildPartialFollowUpCandidate(history, "partial", "2026-10-13", now), null);
+});
+
+test("partial ad hoc requests do not receive planner-matching follow-ups", () => {
+  const { history } = fixture();
+  history.records.push({
+    id: "partial-ad-hoc", submittedAt: "2026-11-11T16:00:00Z", completed: false,
+    preference: "Missing preference", assignment: "Unassigned", referralSource: "Other",
+    consultationType: "ad_hoc",
+    answers: [{ question: "Email", answer: "adhoc@example.invalid" }],
+  });
+  assert.equal(buildPartialFollowUpCandidate(history, "partial-ad-hoc", "2026-10-13", now), null);
 });
 
 test("booked, ambiguous, calendar-unavailable and repeated-email submissions never receive drafts", () => {

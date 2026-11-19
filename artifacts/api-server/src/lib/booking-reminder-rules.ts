@@ -1,6 +1,7 @@
 import { torontoDate } from "./tally-slack";
 import type { TallySourceHistory } from "./tally-source";
 import type { SubmissionBooking } from "./tally-matching";
+import { normalizeClientEmail } from "./tally-matching";
 import { consultationTypeFromRelationship } from "./consultation-types";
 
 export const REMINDER_SENDER = "ea@moderncents.ca";
@@ -51,6 +52,7 @@ export function buildReminderCandidate(
   const firstName = record.answers.find(answer => answer.question === "Name")?.answer
     .normalize("NFKC").replace(/[\u0000-\u001f\u007f]/g, " ").trim().split(/\s+/)[0]?.slice(0, 50);
   return {
+    kind: "booking" as const,
     submittedAt: new Date(record.submittedAt),
     planner, recipient,
     subject: "Your Modern Cents consultation",
@@ -65,4 +67,68 @@ If you’ve already booked, no further action is needed. If you need help bookin
 Sincerely,
 The Modern Cents team`,
   };
+}
+
+export function buildPartialFollowUpCandidate(
+  history: Pick<TallySourceHistory, "records">,
+  id: string,
+  scopeStart: string,
+  now = new Date(),
+  emailCounts = countSubmissionEmails(history.records),
+) {
+  const record = history.records.find(record => record.id === id);
+  if (!record || record.completed || record.assignment !== "Unassigned") return null;
+  // Ad hoc prospects do not need an intake planner and must not receive this
+  // planner-matching follow-up.
+  if (record.consultationType === "ad_hoc" || record.answers.some(answer =>
+    answer.question === "Relationship" &&
+    consultationTypeFromRelationship(answer.answer) === "ad_hoc")) return null;
+  const timestamp = Date.parse(record.submittedAt);
+  if (!Number.isFinite(timestamp) || torontoDate(record.submittedAt) < scopeStart ||
+      now.getTime() - timestamp < 24 * 60 * 60 * 1000) return null;
+
+  const recipient = normalizeClientEmail(record.answers.find(answer =>
+    answer.question.toLowerCase() === "email",
+  )?.answer);
+  if (!recipient || emailCounts.get(recipient) !== 1) return null;
+
+  return {
+    kind: "partial" as const,
+    submittedAt: new Date(record.submittedAt),
+    planner: "Unassigned",
+    recipient,
+    subject: "Following up on your Modern Cents form",
+    body: `Hello,
+
+We saw that you recently completed our form but did not get to the stage of being assigned a planner. Please reply if you would like to be matched with someone, and we will do our best to choose the right planner for you based on your submissions.
+
+Sincerely,
+The Modern Cents team`,
+  };
+}
+
+export function countSubmissionEmails(records: TallySourceHistory["records"]) {
+  const counts = new Map<string, number>();
+  for (const record of records) {
+    const email = normalizeClientEmail(record.answers.find(answer =>
+      answer.question.toLowerCase() === "email",
+    )?.answer);
+    if (email) counts.set(email, (counts.get(email) ?? 0) + 1);
+  }
+  return counts;
+}
+
+export function buildFollowUpCandidate(
+  history: Pick<TallySourceHistory, "records" | "submissions">,
+  id: string,
+  matches: Map<string, SubmissionBooking>,
+  scopeStart: string,
+  now = new Date(),
+  emailCounts?: Map<string, number>,
+) {
+  const record = history.records.find(record => record.id === id);
+  if (!record) return null;
+  return record.completed
+    ? buildReminderCandidate(history, id, matches, scopeStart, now)
+    : buildPartialFollowUpCandidate(history, id, scopeStart, now, emailCounts);
 }
