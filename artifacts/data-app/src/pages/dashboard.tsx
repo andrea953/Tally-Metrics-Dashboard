@@ -12,7 +12,6 @@ import { PlannerBarChart, ReferralSourceChart, ReferralSourceMatchTable, Referra
 import { TREND_INTERVALS, formatDateRange, type TrendInterval } from "@/components/chart-shared";
 import { ReferralSourceReviewCard } from "@/components/referral-source-review";
 import { PlannersTable } from "@/components/data-tables";
-import { DigestDetails } from "@/components/digest-details";
 import { HistoricalDigestCard } from "@/components/historical-digest";
 import { AdHocTrackerCard } from "@/components/ad-hoc-tracker";
 import { DATA_SOURCES } from "@/lib/constants";
@@ -221,7 +220,7 @@ export default function Dashboard() {
           )}
           {plannerFilter !== "all" && (
             <p className="mt-1 max-w-3xl text-xs text-muted-foreground" data-testid="text-planner-filter-explainer">
-              Showing {plannerFilter}: submissions count by intake assignment first, falling back to the client's recorded preference when unassigned. Client-selected counts describe preferences within this cohort, not every submission naming this planner. Bookings count by the actual calendar host.
+              Showing {plannerFilter}: submissions count by intake assignment first, falling back to the client's recorded preference on older forms when unassigned. Bookings count by the actual calendar host.
             </p>
           )}
         </section>
@@ -274,11 +273,8 @@ export default function Dashboard() {
           />
         </DashSection>
 
-        <DashSection id="planners" title="Planners" description="Client-selected preferences, intake assignments and recognized bookings by planner">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
-            <DigestDetails data={summaryQuery.data} loading={loading} />
-          </div>
+        <DashSection id="planners" title="Planners" description="Intake assignments and recognized bookings by planner">
+          <PlannerBarChart data={plannersData} loading={loading} isDark={isDark} />
           <PlannersTable data={plannersData} loading={loading} fullIntakeCoverage={summaryQuery.data?.submissionSourceStatus === "full"} />
         </DashSection>
 
