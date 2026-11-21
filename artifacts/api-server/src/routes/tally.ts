@@ -13,6 +13,8 @@ import {
 } from "../lib/tally-slack";
 import {
   CALENDAR_HISTORY_START,
+  ACTIVE_PLANNERS,
+  RETIRED_PLANNER_CUTOFFS,
   CONSULTATION_LIKE_TITLE_REASONS,
   countCalendarBookings,
   getTallyCalendarHistory,
@@ -171,12 +173,11 @@ async function getDataset(req: Request) {
     "No preference",
     "Shay",
     "Andrea",
-    "Jennifer",
     "Vikki",
     ...Object.keys(intake.preferences),
     ...Object.keys(partialPreferenceCounts),
   ])];
-  const plannerOrder = ["Andrea", "Jennifer", "Vikki", "Shay"];
+  const plannerOrder = [...ACTIVE_PLANNERS];
   const lastDay = addDays(end, -1);
   const firstLabel = `${dateLabel(start)}${start.slice(0, 4) !== lastDay.slice(0, 4) ? `, ${start.slice(0, 4)}` : ""}`;
   const periodLabel = `${start === lastDay ? dateLabel(lastDay) : `${firstLabel}–${dateLabel(lastDay)}`}, ${lastDay.slice(0, 4)}`;
@@ -245,7 +246,7 @@ async function getDataset(req: Request) {
       calendarSourceStatus: calendarHistory ? "live" : "unavailable",
       calendarSourceVerifiedAt: calendarHistory?.verifiedAt ?? null,
       calendarSourceDetail: calendarHistory
-        ? `All four planner calendars were fully paginated for ${dateLabel(CALENDAR_HISTORY_START)}–${dateLabel(observationEnd)}, ${observationEnd.slice(0, 4)} (end exclusive). Confirmed “Complimentary Consultation with …” events and verified branded 30-minute introductory scheduler appointments count as bookings. Discovery and planning meetings remain excluded. Shared events count once. Appointment totals use the selected reporting window.`
+        ? `Andrea, Vikki, and Shay calendars were fully paginated for ${dateLabel(CALENDAR_HISTORY_START)}–${dateLabel(observationEnd)}, ${observationEnd.slice(0, 4)} (end exclusive). Jennifer's calendar is included only for historical bookings before ${dateLabel(RETIRED_PLANNER_CUTOFFS.Jennifer)}; future events are excluded. Confirmed “Complimentary Consultation with …” events and verified branded 30-minute introductory scheduler appointments count as bookings. Discovery and planning meetings remain excluded. Shared events count once. Appointment totals use the selected reporting window.`
         : "Calendar coverage is incomplete or unavailable; counts and diagnostics are unavailable, not zero. No partial or historical figures are substituted.",
       calendarUnattributedBookings: planner === "all" ? calendarTotals?.unattributed ?? null : null,
       calendarDiagnostics: calendarTotals ? {

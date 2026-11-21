@@ -3,6 +3,7 @@ import type { TallySourceHistory } from "./tally-source";
 import type { SubmissionBooking } from "./tally-matching";
 import { normalizeClientEmail } from "./tally-matching";
 import { consultationTypeFromRelationship } from "./consultation-types";
+import { RETIRED_PLANNERS } from "./tally-calendar";
 
 export const REMINDER_SENDER = "ea@moderncents.ca";
 export function canApproveReminder(email: unknown): boolean {
@@ -10,7 +11,6 @@ export function canApproveReminder(email: unknown): boolean {
 }
 export const PLANNER_BOOKING_LINKS: Record<string, string> = {
   Andrea: "https://meeting.superadvisor.ai/scheduler-page/?configId=7e0ac457-5539-4dfe-9619-941c40c99984",
-  Jennifer: "https://meeting.superadvisor.ai/scheduler-page/?configId=131a65d4-7e78-4c07-b087-558bba183bbf",
   Vikki: "https://meeting.superadvisor.ai/scheduler-page/?configId=24b08edc-2c02-49c8-9696-a74923a74466",
   Shay: "https://meeting.superadvisor.ai/scheduler-page/?configId=ad2f7956-883e-4840-a644-f34c6d709728",
 };
@@ -46,6 +46,7 @@ export function buildReminderCandidate(
   if (!recipient || recipient.length > 254 || /[\u0000-\u0020\u007f<>]/.test(recipient) ||
       recipient.toLowerCase().endsWith("@moderncents.ca") ||
       !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(recipient)) return null;
+  if (RETIRED_PLANNERS.includes(record.assignment)) return null;
   const planner = PLANNER_BOOKING_LINKS[record.assignment] ? record.assignment
     : PLANNER_BOOKING_LINKS[record.preference] ? record.preference : null;
   if (!planner) return null;

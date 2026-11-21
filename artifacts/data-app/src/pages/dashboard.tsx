@@ -19,8 +19,8 @@ import { Link } from "wouter";
 import { ArrowRight, ClipboardList, LogOut } from "lucide-react";
 
 type Range = "week" | "month" | "quarter" | "year";
-type Planner = "all" | "Andrea" | "Jennifer" | "Vikki" | "Shay";
-const PLANNERS = ["Andrea", "Jennifer", "Vikki", "Shay"] as const;
+type Planner = "all" | "Andrea" | "Vikki" | "Shay";
+const PLANNERS = ["Andrea", "Vikki", "Shay"] as const;
 const SECTIONS = [
   { id: "overview", label: "Overview" },
   { id: "referrals", label: "Referral sources" },

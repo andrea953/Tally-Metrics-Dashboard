@@ -1,5 +1,5 @@
 import { addDays, torontoDate, weekStart } from "./tally-slack";
-import { CALENDAR_HISTORY_START } from "./tally-calendar";
+import { ACTIVE_PLANNERS, CALENDAR_HISTORY_START } from "./tally-calendar";
 
 export type CalendarInterval = "week" | "month" | "quarter" | "year";
 export function validReportingPeriod(period: string, today: string) {
@@ -61,7 +61,7 @@ export function reportingContext(range: string, planner: string, verifiedAt: str
 }
 
 export function prospectPlanner(record: { assignment?: string; preference: string }): string | null {
-  const planners = ["Andrea", "Jennifer", "Vikki", "Shay"];
-  return record.assignment && planners.includes(record.assignment) ? record.assignment
-    : planners.includes(record.preference) ? record.preference : null;
+  if (record.assignment === "Jennifer") return null;
+  return record.assignment && ACTIVE_PLANNERS.includes(record.assignment as typeof ACTIVE_PLANNERS[number]) ? record.assignment
+    : ACTIVE_PLANNERS.includes(record.preference as typeof ACTIVE_PLANNERS[number]) ? record.preference : null;
 }

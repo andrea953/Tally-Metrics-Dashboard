@@ -12,7 +12,6 @@ export type PlannerFilterParameter = typeof PlannerFilterParameter[keyof typeof 
 export const PlannerFilterParameter = {
   all: 'all',
   Andrea: 'Andrea',
-  Jennifer: 'Jennifer',
   Vikki: 'Vikki',
   Shay: 'Shay',
 } as const;

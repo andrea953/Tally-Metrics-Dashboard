@@ -48,6 +48,14 @@ test("assigned planner wins; preference is fallback; unknown planners are not gu
   assert.equal(buildReminderCandidate(history, "test", matches, "2026-10-13", now), null);
 });
 
+test("retired planner assignments cannot receive new booking reminders or routing fallback", () => {
+  const { history, matches } = fixture();
+  history.records[0].assignment = "Jennifer";
+  history.records[0].preference = "Andrea";
+  assert.equal(buildReminderCandidate(history, "test", matches, "2026-10-13", now), null);
+  assert.equal(PLANNER_BOOKING_LINKS.Jennifer, undefined);
+});
+
 test("24-hour threshold, completed status, scope and verified identity are mandatory", () => {
   const { history, matches } = fixture();
   history.records[0].submittedAt = "2026-11-12T16:00:01Z";

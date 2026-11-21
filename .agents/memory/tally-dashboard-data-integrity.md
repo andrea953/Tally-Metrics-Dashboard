@@ -19,11 +19,11 @@ Reporting dates must follow source activity in the Toronto timezone. Never carry
 
 Keep earlier source-verified digests accessible as separately dated historical references when recent reporting windows lack comparable data.
 
-Do not present planner-selection or client-preference comparison widgets in the live dashboard. Keep planner assignments and recognized bookings.
+Do not present planner-selection or client-preference comparison widgets in the live dashboard. Keep planner assignments and recognized bookings. Jennifer is retired from future planner flows effective 2026-11-21; retain historical source records and calendar reporting only through Nov 20, 2026.
 
-**Why:** The user says planner selection is no longer collected in Tally and requested removal of the recorded client-selected preference table and planner selection.
+**Why:** The user requested that Jennifer be removed from all future planner flows, while historical records remain unchanged.
 
-**How to apply:** Do not treat absent selections on newer forms as lack of interest. Preserve legacy source records and historical references rather than deleting past answers.
+**How to apply:** Exclude Jennifer from future planner filters, booking-link routing, assignments, and calendar matching. Preserve source rows and historical calendar results before the retirement cutoff. Do not treat absent selections on newer forms as lack of interest.
 
 **Why:** Changing the selected period otherwise made previously visible, verified figures disappear from the dashboard. Retaining a reference gives context without misreporting older numbers as current-period totals.
 

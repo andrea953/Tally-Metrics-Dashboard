@@ -218,6 +218,21 @@ test("follows pagination even after an empty page and scopes every request", asy
   assert.equal(history.days[0].bookings, 1);
 });
 
+test("retired planner calendar is limited to pre-retirement history", async () => {
+  const requests: Array<{ calendar: string; timeMax: string }> = [];
+  await fetchCalendarHistory("2027-01-01", async path => {
+    const url = new URL(path, "https://www.googleapis.com");
+    const calendar = decodeURIComponent(path.split("/calendars/")[1].split("/")[0]);
+    requests.push({ calendar, timeMax: url.searchParams.get("timeMax")! });
+    return Response.json({ items: [] });
+  });
+  assert.ok(requests.length > 0);
+  assert.ok(requests.filter(request => request.calendar === "jennifer@moderncents.ca")
+    .every(request => request.timeMax === "2026-11-21T05:00:00.000Z"));
+  assert.ok(requests.filter(request => request.calendar !== "jennifer@moderncents.ca")
+    .every(request => request.timeMax === "2027-01-01T05:00:00.000Z"));
+});
+
 test("refuses totals when any planner calendar is inaccessible", async () => {
   await assert.rejects(fetchCalendarHistory("2026-10-12", async (path) =>
     path.includes("jennifer%40") ? new Response("", { status: 403 }) : Response.json({ items: [] }),

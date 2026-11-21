@@ -2,6 +2,12 @@ import { ReplitConnectors } from "@replit/connectors-sdk";
 import { torontoDate } from "./tally-slack";
 
 export const CALENDAR_HISTORY_START = "2026-08-01";
+export const ACTIVE_PLANNERS = ["Andrea", "Vikki", "Shay"] as const;
+/** Preserve historical reporting through Nov 20, but never sync future bookings. */
+export const RETIRED_PLANNER_CUTOFFS: Readonly<Record<string, string>> = {
+  Jennifer: "2026-11-21",
+};
+export const RETIRED_PLANNERS = Object.keys(RETIRED_PLANNER_CUTOFFS);
 export const PLANNER_CALENDARS = [
   { planner: "Andrea", id: "andrea@moderncents.ca" },
   { planner: "Jennifer", id: "jennifer@moderncents.ca" },
@@ -343,9 +349,11 @@ export async function fetchCalendarHistory(
       let inspected = 0;
       let pages = 0;
       do {
+        const retiredCutoff = RETIRED_PLANNER_CUTOFFS[calendar.planner];
+        const calendarEnd = retiredCutoff && retiredCutoff < end ? retiredCutoff : end;
         const query = new URLSearchParams({
           timeMin: torontoMidnight(CALENDAR_HISTORY_START),
-          timeMax: torontoMidnight(end),
+          timeMax: torontoMidnight(calendarEnd),
           timeZone: "America/Toronto",
           q: searchTerm,
           singleEvents: "true",

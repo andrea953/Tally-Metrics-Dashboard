@@ -51,6 +51,7 @@ test("invalid dates, future dates, planner names and query injection fail valida
   }
   assert.ok(validReportingPeriod("2026-11-13", "2026-11-13"));
   assert.equal(GetTallyTrendsQueryParams.safeParse({ range: "nonsense" }).success, false);
+  assert.equal(GetTallyTrendsQueryParams.safeParse({ planner: "Jennifer" }).success, false);
   assert.equal(GetTallyTrendsQueryParams.safeParse({ planner: "Andrea' OR 1=1" }).success, false);
   assert.equal(GetTallyTrendsQueryParams.safeParse({ interval: "weekly" }).success, false);
 });
@@ -58,6 +59,8 @@ test("invalid dates, future dates, planner names and query injection fail valida
 test("planner cohort attribution uses assignment first, then preference, without guessing", () => {
   assert.equal(prospectPlanner({ assignment: "Andrea", preference: "Vikki" }), "Andrea");
   assert.equal(prospectPlanner({ assignment: "Unassigned", preference: "Vikki" }), "Vikki");
+  assert.equal(prospectPlanner({ assignment: "Jennifer", preference: "Vikki" }), null);
+  assert.equal(prospectPlanner({ assignment: "Jennifer", preference: "Jennifer" }), null);
   assert.equal(prospectPlanner({ preference: "No preference" }), null);
 });
 

@@ -394,7 +394,7 @@ components:
       in: query
       schema:
         type: string
-        enum: [all, Andrea, Jennifer, Vikki, Shay]
+        enum: [all, Andrea, Vikki, Shay]
         default: all
     ReportingPeriod:
       name: period

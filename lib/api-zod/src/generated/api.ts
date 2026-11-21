@@ -134,7 +134,7 @@ export const getTallySummaryQueryPeriodRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2
 
 export const GetTallySummaryQueryParams = zod.object({
   "range": zod.enum(['week', 'month', 'quarter', 'year', '4weeks', '12weeks', 'all']).default(getTallySummaryQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
-  "planner": zod.enum(['all', 'Andrea', 'Jennifer', 'Vikki', 'Shay']).default(getTallySummaryQueryPlannerDefault),
+  "planner": zod.enum(['all', 'Andrea', 'Vikki', 'Shay']).default(getTallySummaryQueryPlannerDefault),
   "period": zod.coerce.string().regex(getTallySummaryQueryPeriodRegExp).optional().describe('A date identifying a calendar period. Defaults to the current period.'),
   "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
@@ -381,7 +381,7 @@ export const getTallyTrendsQueryIntervalDefault = `month`;
 
 export const GetTallyTrendsQueryParams = zod.object({
   "range": zod.enum(['week', 'month', 'quarter', 'year', '4weeks', '12weeks', 'all']).default(getTallyTrendsQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
-  "planner": zod.enum(['all', 'Andrea', 'Jennifer', 'Vikki', 'Shay']).default(getTallyTrendsQueryPlannerDefault),
+  "planner": zod.enum(['all', 'Andrea', 'Vikki', 'Shay']).default(getTallyTrendsQueryPlannerDefault),
   "period": zod.coerce.string().regex(getTallyTrendsQueryPeriodRegExp).optional().describe('A date identifying a calendar period. Defaults to the current period.'),
   "interval": zod.enum(['month', 'quarter', 'year']).default(getTallyTrendsQueryIntervalDefault),
   "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
@@ -410,7 +410,7 @@ export const getTallyPlannersQueryPeriodRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{
 
 export const GetTallyPlannersQueryParams = zod.object({
   "range": zod.enum(['week', 'month', 'quarter', 'year', '4weeks', '12weeks', 'all']).default(getTallyPlannersQueryRangeDefault).describe('Current week to date by default; rolling 28 or 84 calendar days including today, or all verified history since August 1. Dates use Toronto time and end at the source check.'),
-  "planner": zod.enum(['all', 'Andrea', 'Jennifer', 'Vikki', 'Shay']).default(getTallyPlannersQueryPlannerDefault),
+  "planner": zod.enum(['all', 'Andrea', 'Vikki', 'Shay']).default(getTallyPlannersQueryPlannerDefault),
   "period": zod.coerce.string().regex(getTallyPlannersQueryPeriodRegExp).optional().describe('A date identifying a calendar period. Defaults to the current period.'),
   "refresh": zod.coerce.string().optional().describe('Unique value used to request a fresh source read')
 })
