@@ -205,8 +205,8 @@ export default function Submissions() {
           ) : (
             <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.7fr)]">
               <div>
-                <div className="hidden grid-cols-[0.95fr_0.7fr_1.15fr_1fr_1fr_24px] gap-3 px-4 pb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:grid">
-                  <span>Submitted</span><span>Status</span><span>Meeting</span><span>Client preference</span><span>Assigned planner</span><span />
+                <div className="hidden grid-cols-[0.95fr_0.7fr_1.15fr_1fr_24px] gap-3 px-4 pb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:grid">
+                  <span>Submitted</span><span>Status</span><span>Meeting</span><span>Assigned planner</span><span />
                 </div>
                 <div className="space-y-2" aria-label="Tally submissions list" data-testid="list-submissions">
                   {records.map((record) => {
@@ -224,7 +224,7 @@ export default function Submissions() {
                             setRequestedSubmissionId(record.id);
                           }
                         }}
-                        className={`focus-ring grid w-full grid-cols-1 gap-2 rounded-xl border px-4 py-3.5 text-left transition-colors sm:grid-cols-[0.95fr_0.7fr_1.15fr_1fr_1fr_24px] sm:items-center sm:gap-3 ${active ? "border-primary/55 bg-primary/[0.045]" : "border-border bg-card hover:border-primary/40 hover:bg-card"}`}
+                        className={`focus-ring grid w-full grid-cols-1 gap-2 rounded-xl border px-4 py-3.5 text-left transition-colors sm:grid-cols-[0.95fr_0.7fr_1.15fr_1fr_24px] sm:items-center sm:gap-3 ${active ? "border-primary/55 bg-primary/[0.045]" : "border-border bg-card hover:border-primary/40 hover:bg-card"}`}
                         data-testid={`button-open-submission-${record.id}`}
                       >
                         <span className="flex items-center justify-between gap-2 sm:block">
@@ -251,10 +251,6 @@ export default function Submissions() {
                               </span>
                             )}
                           </span>
-                        </span>
-                        <span className="flex items-center justify-between gap-2 sm:block">
-                          <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">Client preference</span>
-                          <span className="max-w-full truncate text-sm text-foreground" title={record.consultationType === "ad_hoc" ? "No intake planner required" : record.preference} data-testid={`text-preference-${record.id}`}>{record.consultationType === "ad_hoc" ? "Not required" : record.preference || "Not specified"}</span>
                         </span>
                         <span className="flex items-center justify-between gap-2 sm:block">
                           <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">Assigned planner</span>
@@ -317,8 +313,7 @@ export default function Submissions() {
                         <ChevronLeft size={17} aria-hidden="true" />
                       </button>
                     </div>
-                    {detailQuery.data.consultationType !== "ad_hoc" && <div className="mt-5 grid grid-cols-1 gap-3 border-y border-border py-4 text-sm sm:grid-cols-2">
-                      <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Client preference</p><p className="mt-1 font-medium">{detailQuery.data.preference || "Not specified"}</p></div>
+                    {detailQuery.data.consultationType !== "ad_hoc" && <div className="mt-5 grid grid-cols-1 gap-3 border-y border-border py-4 text-sm">
                       <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assigned planner</p><p className="mt-1 font-medium">{detailQuery.data.assignment || "Unassigned"}</p></div>
                     </div>}
                     <section className="mt-4 rounded-xl border border-border bg-background/70 p-4" aria-label="Calendar booking match">
