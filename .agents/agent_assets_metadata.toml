@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "J3ANHmZJV9BFK6GF1Kv4d"
+uri = "file://.local/exports/prospect-tracking-source.zip"
+type = "unspecified"
+title = "Prospect Tracking — current source code"
+description = "ZIP with 307 files: application source, database schemas, API specifications, tests, pnpm lockfile, and an export README. Excludes credentials, client records, logs, dependencies, and build outputs. Static historical report values were removed from the export only."
+logical_id = "9dc3513c-63e8-478e-a3ba-bc7e0fe11067"
+content_hash = "sha256:f8f0e564f90e3446b4fc49210d7339796b665bd4a15ba4a685a0f45e7fee53dc"
+size = 437521
+mtime_ms = 1795281666631
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:e9826b8b-ca0f-45de-8757-2c6b80eae9b6/9dc3513c-63e8-478e-a3ba-bc7e0fe11067/8a9f5d87-99f3-47c6-8d9a-72e8516aa763"
+storage_version_token = "1795281673821342"
+content_type = "application/octet-stream"
