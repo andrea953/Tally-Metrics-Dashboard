@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useClerk } from "@clerk/react";
+import { useSafeSignOut } from "@/lib/auth";
 import {
   getGetTallySubmissionQueryKey,
   getGetTallySubmissionsQueryKey,
@@ -107,7 +107,7 @@ function formatMeetingDate(value: string) {
 }
 
 export default function Submissions() {
-  const { signOut } = useClerk();
+  const { signOut, isClerkEnabled } = useSafeSignOut();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(getRequestedSubmissionId);
@@ -145,7 +145,7 @@ export default function Submissions() {
   return (
     <main className="min-h-[100dvh] bg-background px-4 py-5 sm:px-7 sm:py-8 lg:px-10">
       <div className="page-enter mx-auto max-w-6xl">
-        <SiteHeader signedIn onSignOut={() => signOut({ redirectUrl: "/" })} />
+        <SiteHeader signedIn={isClerkEnabled} onSignOut={() => signOut({ redirectUrl: "/" })} />
         <section className="mt-10" aria-labelledby="submissions-heading">
           <div className="flex flex-col justify-between gap-5 border-b border-border pb-7 sm:flex-row sm:items-end">
             <div>

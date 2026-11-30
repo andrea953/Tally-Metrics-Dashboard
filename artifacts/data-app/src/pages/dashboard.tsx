@@ -1,5 +1,5 @@
 import { useState, useCallback, type ReactNode } from "react";
-import { useClerk } from "@clerk/react";
+import { useSafeSignOut } from "@/lib/auth";
 import {
   useGetTallySummary, useGetTallyTrends, useGetTallyPlanners,
   useGetTallyHistoricalDigest,
@@ -43,7 +43,7 @@ function DashSection({ id, title, description, children }: { id: string; title: 
 }
 
 export default function Dashboard() {
-  const { signOut } = useClerk();
+  const { signOut, isClerkEnabled } = useSafeSignOut();
   const [isDark, setIsDark] = useState(false);
   const [plannerFilter, setPlannerFilter] = useState<Planner>("all");
   const [reportingRange, setReportingRange] = useState<Range>("quarter");
@@ -157,16 +157,18 @@ export default function Dashboard() {
                 Tally submissions
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>
-              <button
-                type="button"
-                onClick={() => void signOut({ redirectUrl: "/" })}
-                className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                data-testid="button-sign-out"
-                aria-label="Sign out"
-              >
-                <LogOut size={15} aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">Sign out</span>
-              </button>
+              {isClerkEnabled && (
+                <button
+                  type="button"
+                  onClick={() => void signOut({ redirectUrl: "/" })}
+                  className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  data-testid="button-sign-out"
+                  aria-label="Sign out"
+                >
+                  <LogOut size={15} aria-hidden="true" />
+                  <span className="sr-only sm:not-sr-only">Sign out</span>
+                </button>
+              )}
             </div>
             <div className="flex items-center gap-2">
               <SplitRefreshButton loading={loading} isDark={isDark} onRefresh={refreshNow} />

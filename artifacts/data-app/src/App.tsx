@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { ClerkProvider, SignIn, SignUp, useClerk } from "@clerk/react";
-import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { ErrorBoundary } from "@/components/error-boundary";
@@ -10,7 +9,8 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Submissions from "@/pages/submissions";
 import { TeamRouteGuard } from "@/components/team-route-guard";
-import { Route, Switch, useLocation, Router as WouterRouter } from "wouter";
+import { AuthActionsContext, clerkProxyUrl, clerkPubKey, isClerkEnabled } from "@/lib/auth";
+import { Redirect, Route, Switch, useLocation, Router as WouterRouter } from "wouter";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -22,21 +22,12 @@ const queryClient = new QueryClient({
   },
 });
 
-const clerkPubKey = publishableKeyFromHost(
-  window.location.hostname,
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-);
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 function stripBase(path: string): string {
   return basePath && path.startsWith(basePath)
     ? path.slice(basePath.length) || "/"
     : path;
-}
-
-if (!clerkPubKey) {
-  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY in .env file");
 }
 
 const clerkAppearance = {
@@ -96,7 +87,17 @@ function ClerkQueryClientCacheInvalidator() {
   return null;
 }
 
+function ClerkAuthActionsBridge({ children }: { children: ReactNode }) {
+  const { signOut } = useClerk();
+  return (
+    <AuthActionsContext.Provider value={{ signOut: (options) => signOut(options) }}>
+      {children}
+    </AuthActionsContext.Provider>
+  );
+}
+
 function SignInPage() {
+  if (!isClerkEnabled) return <Redirect to="/" />;
   return (
     <main className="min-h-[100dvh] bg-background px-4 py-10 flex items-center justify-center">
       <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
@@ -105,6 +106,7 @@ function SignInPage() {
 }
 
 function SignUpPage() {
+  if (!isClerkEnabled) return <Redirect to="/" />;
   return (
     <main className="min-h-[100dvh] bg-background px-4 py-10 flex items-center justify-center">
       <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
@@ -133,8 +135,32 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
   return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
 }
 
+function AppShell() {
+  return (
+    <TooltipProvider>
+      <RoutedErrorBoundary>
+        <Switch>
+          <Route path="/" component={DashboardRoute} />
+          <Route path="/submissions" component={SubmissionsRoute} />
+          <Route path="/sign-in/*?" component={SignInPage} />
+          <Route path="/sign-up/*?" component={SignUpPage} />
+          <Route component={NotFound} />
+        </Switch>
+      </RoutedErrorBoundary>
+      <Toaster />
+    </TooltipProvider>
+  );
+}
+
 function RoutedApp() {
   const [, setLocation] = useLocation();
+  if (!isClerkEnabled || !clerkPubKey) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <AppShell />
+      </QueryClientProvider>
+    );
+  }
   return (
     <ClerkProvider
       publishableKey={clerkPubKey}
@@ -151,18 +177,9 @@ function RoutedApp() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
-        <TooltipProvider>
-          <RoutedErrorBoundary>
-            <Switch>
-              <Route path="/" component={DashboardRoute} />
-              <Route path="/submissions" component={SubmissionsRoute} />
-              <Route path="/sign-in/*?" component={SignInPage} />
-              <Route path="/sign-up/*?" component={SignUpPage} />
-              <Route component={NotFound} />
-            </Switch>
-          </RoutedErrorBoundary>
-          <Toaster />
-        </TooltipProvider>
+        <ClerkAuthActionsBridge>
+          <AppShell />
+        </ClerkAuthActionsBridge>
       </QueryClientProvider>
     </ClerkProvider>
   );

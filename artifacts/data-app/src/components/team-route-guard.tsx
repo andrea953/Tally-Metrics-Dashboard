@@ -2,10 +2,11 @@ import { useClerk, useAuth, useUser } from "@clerk/react";
 import type { ReactNode } from "react";
 import { Redirect } from "wouter";
 import { LockKeyhole, LogOut } from "lucide-react";
+import { isClerkEnabled } from "@/lib/auth";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-export function TeamRouteGuard({ children }: { children: ReactNode }) {
+function ClerkTeamRouteGuard({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { isLoaded: userLoaded, user } = useUser();
   const { signOut } = useClerk();
@@ -70,4 +71,11 @@ export function TeamRouteGuard({ children }: { children: ReactNode }) {
   }
 
   return <>{children}</>;
+}
+
+export function TeamRouteGuard({ children }: { children: ReactNode }) {
+  if (!isClerkEnabled) {
+    return <>{children}</>;
+  }
+  return <ClerkTeamRouteGuard>{children}</ClerkTeamRouteGuard>;
 }

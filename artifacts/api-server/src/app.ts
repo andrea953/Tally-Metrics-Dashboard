@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
@@ -54,15 +56,35 @@ app.use(cors((req, callback) => {
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(
-  clerkMiddleware((req) => ({
-    publishableKey: publishableKeyFromHost(
-      getClerkProxyHost(req) ?? "",
-      process.env.CLERK_PUBLISHABLE_KEY,
-    ),
-  })),
-);
+
+if (process.env.CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY) {
+  app.use(
+    clerkMiddleware((req) => ({
+      publishableKey: publishableKeyFromHost(
+        getClerkProxyHost(req) ?? "",
+        process.env.CLERK_PUBLISHABLE_KEY,
+      ),
+    })),
+  );
+} else {
+  logger.warn("Clerk keys not configured — running without Clerk middleware");
+}
 
 app.use("/api", router);
+
+const candidateDistDirs = [
+  path.resolve(process.cwd(), "artifacts/data-app/dist/public"),
+  path.resolve(process.cwd(), "../data-app/dist/public"),
+];
+const frontendDistDir = candidateDistDirs.find((dir) =>
+  fs.existsSync(path.join(dir, "index.html")),
+);
+
+if (frontendDistDir) {
+  app.use(express.static(frontendDistDir));
+  app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
+    res.sendFile(path.join(frontendDistDir, "index.html"));
+  });
+}
 
 export default app;
